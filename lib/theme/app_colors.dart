@@ -24,11 +24,12 @@ class AppColors {
   static const Color danger = Color(0xFFDC2626);
 
   /// Heatmap cell colors. Index 0 = no activity, 4 = maximum activity.
+  /// Green scale modeled after GitHub's contribution graph.
   static const List<Color> heatLevels = [
-    Color(0xFFEDEDED), // 0 — no activity
-    Color(0xFFD4D4D8), // 1
-    Color(0xFFA1A1AA), // 2
-    Color(0xFF52525B), // 3
-    Color(0xFF18181B), // 4+
+    Color(0xFFEBEDF0), // 0 — no activity
+    Color(0xFF9BE9A8), // 1
+    Color(0xFF40C463), // 2
+    Color(0xFF30A14E), // 3
+    Color(0xFF216E39), // 4+
   ];
 }
