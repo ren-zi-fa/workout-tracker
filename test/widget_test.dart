@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:personal_workout_tracker/app.dart';
+import 'package:personal_workout_tracker/config/app_config.dart';
+import 'package:personal_workout_tracker/services/workout_repository.dart';
+
+void main() {
+  setUp(() {
+    AppConfig.overrideForTesting(AppEnvironment.development);
+  });
+
+  testWidgets('Onboarding shows on first launch and completes', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+
+    await tester.pumpWidget(RepTrackApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    // First launch should show onboarding, not the shell.
+    expect(find.text('Selamat Datang di RepTrack'), findsOneWidget);
+
+    await tester.tap(find.text('Lewati'));
+    await tester.pumpAndSettle();
+
+    // After completing, the navigation shell appears.
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('RepTrack boots and shows the navigation shell', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+    await repository.completeOnboarding(name: 'Alex');
+
+    await tester.pumpWidget(RepTrackApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('Beranda'), findsWidgets);
+    expect(find.text('Jadwal'), findsWidgets);
+    expect(find.text('Profil'), findsWidgets);
+  });
+
+  testWidgets('Development seeds dummy data', (_) async {
+    AppConfig.overrideForTesting(AppEnvironment.development);
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+
+    expect(repository.workouts, isNotEmpty);
+    expect(repository.workouts.every((w) => w.isDummy), isTrue);
+  });
+
+  testWidgets('Production starts without dummy data', (_) async {
+    AppConfig.overrideForTesting(AppEnvironment.production);
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+
+    expect(repository.workouts, isEmpty);
+    expect(repository.logs, isEmpty);
+  });
+}
