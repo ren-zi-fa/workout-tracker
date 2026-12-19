@@ -58,7 +58,6 @@ class DummyData {
       workout('dummy_pull_up', 'pull_up', WorkoutMetric.reps, 5, 2, sets: 3),
       // +3 days
       workout('dummy_cycling', 'cycling', WorkoutMetric.kilometers, 8, 3),
-      workout('dummy_jump_rope', 'jump_rope', WorkoutMetric.reps, 30, 3, sets: 3),
     ];
   }
 

@@ -1,9 +1,8 @@
-name: Test & Deploy
+name: CI & Release
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths-ignore:
       - 'docs/**'
       - '*.md'
@@ -12,6 +11,10 @@ on:
     paths-ignore:
       - 'docs/**'
       - '*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   test:
@@ -37,21 +40,74 @@ jobs:
       - name: Run tests
         run: flutter test
 
-  build:
-    name: Build Android APKs
+  # Self-contained release: tag, build, and publish all happen in this one job
+  # (and one run), so it never relies on a tag push re-triggering another
+  # workflow (which GitHub's GITHUB_TOKEN intentionally prevents).
+  release:
+    name: Tag, build & publish release
     runs-on: ubuntu-latest
     needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Compute the next version from conventional commits since the last tag.
+      # `has_changes` is only true for feat/fix/perf/refactor (not docs/ci/chore).
+      - name: Compute next version & changelog
+        id: compute
+        run: |
+          node .github/scripts/release.mjs > release.json
+          cat release.json
+          echo "version=$(jq -r '.version' release.json)" >> "$GITHUB_OUTPUT"
+          echo "has_changes=$(jq -r '.hasChanges' release.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Update changelog, commit & tag
+        if: steps.compute.outputs.has_changes == 'true'
+        run: |
+          node .github/scripts/release.mjs --write > release.json
+          VERSION="$(jq -r '.version' release.json)"
+
+          # Body for the GitHub release (the freshly prepended section).
+          jq -r '.changelog' release.json > release_notes.md
+
+          # Guard against re-tagging the same version if a run races.
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${VERSION} already exists, skipping."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add CHANGELOG.md
+          git commit -m "chore(release): v${VERSION}" || echo "No changes to commit"
+
+          git tag -a "v${VERSION}" -m "Release v${VERSION}"
+          git push origin "v${VERSION}"
+          # Push the detached-HEAD commit explicitly (plain `git push origin main`
+          # would push the stale local ref, losing the changelog commit).
+          git push origin HEAD:main
 
       - name: Setup Java 17
+        if: steps.compute.outputs.has_changes == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Flutter
+        if: steps.compute.outputs.has_changes == 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -59,49 +115,20 @@ jobs:
           cache: true
 
       - name: Install dependencies
+        if: steps.compute.outputs.has_changes == 'true'
         run: flutter pub get
 
       # Split-per-ABI produces one small APK per CPU architecture instead of a
       # single fat APK containing all native libraries (~3x smaller each).
       # --obfuscate + --split-debug-info strip and minify the Dart symbols.
       - name: Build release APKs (split per ABI, minimal size)
+        if: steps.compute.outputs.has_changes == 'true'
         run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=production
 
-      - name: Upload APK artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-apks
-          path: build/app/outputs/flutter-apk/app-*-release.apk
-          if-no-files-found: error
-
-  release:
-    name: Create GitHub Release
-    runs-on: ubuntu-latest
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Download APK artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: android-apks
-          path: apks
-
-      # Use the categorized CHANGELOG.md section for this version instead of
-      # GitHub's default commit-link notes.
-      - name: Extract changelog for this release
-        run: |
-          awk '/^## \[/{ if (++n == 2) exit; next } n == 1 { print }' CHANGELOG.md > release_notes.md
-          cat release_notes.md
-
       - name: Publish release with APKs
+        if: steps.compute.outputs.has_changes == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: apks/*.apk
+          tag_name: v${{ steps.compute.outputs.version }}
           body_path: release_notes.md
+          files: build/app/outputs/flutter-apk/app-*-release.apk

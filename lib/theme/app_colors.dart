@@ -15,7 +15,6 @@ class AppColors {
   static const Color border = Color(0xFFE7E5E4);
 
   static const Color accent = Color(0xFF18181B);
-  static const Color accentDark = Color(0xFF09090B);
 
   static const Color textPrimary = Color(0xFF18181B);
   static const Color textSecondary = Color(0xFF71717A);

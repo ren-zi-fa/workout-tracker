@@ -49,26 +49,6 @@ class ActivityLog {
   /// Progress as a 0..1 fraction.
   double get progress => target <= 0 ? 0 : (value / target).clamp(0.0, 1.0).toDouble();
 
-  ActivityLog copyWith({
-    double? value,
-    bool? completed,
-    bool? isDummy,
-  }) {
-    return ActivityLog(
-      id: id,
-      workoutId: workoutId,
-      exerciseId: exerciseId,
-      name: name,
-      metric: metric,
-      target: target,
-      sets: sets,
-      value: value ?? this.value,
-      completed: completed ?? this.completed,
-      isDummy: isDummy ?? this.isDummy,
-      date: date,
-    );
-  }
-
   Map<String, dynamic> toJson() => {
         'id': id,
         'workoutId': workoutId,

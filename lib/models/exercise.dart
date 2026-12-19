@@ -11,25 +11,11 @@ enum WorkoutMetric {
         WorkoutMetric.kilometers => 'km',
       };
 
-  /// Human-readable category name.
-  String get displayName => switch (this) {
-        WorkoutMetric.reps => 'Repetisi',
-        WorkoutMetric.seconds => 'Durasi',
-        WorkoutMetric.kilometers => 'Jarak',
-      };
-
   /// Increment used by the +/- stepper.
   double get step => switch (this) {
         WorkoutMetric.reps => 1,
         WorkoutMetric.seconds => 15,
         WorkoutMetric.kilometers => 0.5,
-      };
-
-  /// Larger increment used by a long press.
-  double get bigStep => switch (this) {
-        WorkoutMetric.reps => 5,
-        WorkoutMetric.seconds => 60,
-        WorkoutMetric.kilometers => 1,
       };
 
   /// Format a value with its unit, e.g. "30 rep", "1 mnt 30 dtk", "5.0 km".
@@ -100,7 +86,6 @@ class Exercise {
     WorkoutMetric? metric,
     double? defaultTarget,
     int? defaultSets,
-    bool clearDefaultSets = false,
     String? asset,
     bool? hasMovement,
     bool? isCustom,
@@ -110,9 +95,7 @@ class Exercise {
       name: name ?? this.name,
       metric: metric ?? this.metric,
       defaultTarget: defaultTarget ?? this.defaultTarget,
-      defaultSets: clearDefaultSets
-          ? null
-          : (defaultSets ?? this.defaultSets),
+      defaultSets: defaultSets ?? this.defaultSets,
       asset: asset ?? this.asset,
       hasMovement: hasMovement ?? this.hasMovement,
       isCustom: isCustom ?? this.isCustom,
