@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.0] - 2026-12-19
+
+### Breaking Changes
+
+- major redesign — modern color palette and workout reminders
 ## [2.0.0] - 2026-12-20
 
 ### Features
