@@ -120,6 +120,71 @@ class StorageService {
     await _prefs?.clear();
   }
 
+  // ---------------------------------------------------------------------------
+  // Backup / restore
+  // ---------------------------------------------------------------------------
+
+  /// Exports every persisted key/value as a typed, JSON-safe list of entries.
+  ///
+  /// Each entry records the original value type so [importEntries] can restore
+  /// it losslessly (SharedPreferences is type-agnostic at the raw API level,
+  /// so an explicit tag is required to distinguish int/double/bool/string).
+  List<Map<String, dynamic>> exportAll() {
+    final prefs = _prefs;
+    if (prefs == null) return const [];
+    final entries = <Map<String, dynamic>>[];
+    for (final key in prefs.getKeys()) {
+      entries.add(_encodeEntry(key, prefs.get(key)));
+    }
+    return entries;
+  }
+
+  Map<String, dynamic> _encodeEntry(String key, Object? value) {
+    if (value is String) return {'key': key, 'type': 'string', 'value': value};
+    if (value is int) return {'key': key, 'type': 'int', 'value': value};
+    if (value is double) return {'key': key, 'type': 'double', 'value': value};
+    if (value is bool) return {'key': key, 'type': 'bool', 'value': value};
+    if (value is List<String>) {
+      return {'key': key, 'type': 'stringList', 'value': value};
+    }
+    // Unknown type — fall back to a best-effort string representation.
+    return {'key': key, 'type': 'string', 'value': value.toString()};
+  }
+
+  /// Writes the given typed entries (as produced by [exportAll]) into storage.
+  Future<void> importEntries(List<Map<String, dynamic>> entries) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    for (final entry in entries) {
+      final key = entry['key'];
+      if (key is! String) continue;
+      final value = entry['value'];
+      switch (entry['type']) {
+        case 'int':
+          await prefs.setInt(key, (value as num).toInt());
+          break;
+        case 'double':
+          await prefs.setDouble(key, (value as num).toDouble());
+          break;
+        case 'bool':
+          await prefs.setBool(key, value as bool);
+          break;
+        case 'stringList':
+          await prefs.setStringList(key, (value as List).cast<String>());
+          break;
+        default:
+          await prefs.setString(key, value.toString());
+          break;
+      }
+    }
+  }
+
+  /// Replaces the entire persisted state with [entries] (clear then write).
+  Future<void> replaceAll(List<Map<String, dynamic>> entries) async {
+    await _prefs?.clear();
+    await importEntries(entries);
+  }
+
   /// Estimated size (in bytes) of all data currently persisted by the app.
   ///
   /// Walks every key in SharedPreferences and sums the UTF-8 byte length of

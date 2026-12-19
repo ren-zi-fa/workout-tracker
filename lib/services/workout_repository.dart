@@ -402,6 +402,20 @@ class WorkoutRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replaces all current data with the given typed backup [entries] and
+  /// re-schedules any workout reminders found in the restored data.
+  Future<void> importData(List<Map<String, dynamic>> entries) async {
+    for (final w in _workouts) {
+      await _cancelReminders(w);
+    }
+    await storage.replaceAll(entries);
+    _reload();
+    for (final w in _workouts) {
+      await _syncReminders(w);
+    }
+    notifyListeners();
+  }
+
   Future<void> resetAllData() async {
     for (final w in _workouts) {
       await _cancelReminders(w);
