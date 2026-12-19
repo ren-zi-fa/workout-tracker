@@ -40,6 +40,9 @@ class WorkoutRepository extends ChangeNotifier {
   double? get profileHeight => storage.profileHeight;
   double? get profileWaist => storage.profileWaist;
 
+  /// Estimated size (bytes) of the app's locally persisted data.
+  int get storageUsageBytes => storage.dataSizeBytes;
+
   List<Exercise> get customExercises => List.unmodifiable(_customExercises);
   List<Exercise> get allExercises => [...ExerciseLibrary.predefined, ..._customExercises];
   List<Workout> get workouts => List.unmodifiable(_workouts);

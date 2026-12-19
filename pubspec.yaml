@@ -1,5 +1,5 @@
 name: personal_workout_tracker
-description: "RepTrack — a lightweight personal workout planner and tracker."
+description: "MyWorkout — a lightweight personal workout planner and tracker."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -40,6 +40,7 @@ dependencies:
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
+  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +61,7 @@ flutter:
 
   assets:
     - assets/images/exercises/
+    - assets/audio/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

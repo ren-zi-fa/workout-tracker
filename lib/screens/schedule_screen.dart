@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/workout.dart';
 import '../services/notification_service.dart';
+import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/section_header.dart';
 import '../widgets/workout_card.dart';
-import 'add_workout_screen.dart';
 import 'workout_detail_screen.dart';
 
 class ScheduleScreen extends StatefulWidget {
@@ -69,7 +69,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   selected: selected,
                   isToday: isToday,
                   count: count,
-                  onTap: () => setState(() => _selected = day),
+                  onTap: () {
+                    SoundService.instance.schedule();
+                    setState(() => _selected = day);
+                  },
                 );
               },
             ),
@@ -105,9 +108,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                               color: AppColors.danger,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Icon(Icons.delete, color: Colors.white),
+                            child: const Text(
+                              'Hapus',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                           onDismissed: (_) => _delete(context, w),
+                          confirmDismiss: (_) => _confirmDelete(context, w),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -116,7 +126,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 exercise: exercise,
                                 log: repo.logFor(w.id, _selected),
                                 onTap: () => _openDetail(context, w),
-                                onEdit: () => _openEdit(context, w),
                                 onComplete: () => _complete(context, w),
                               ),
                               _ReminderButton(
@@ -138,31 +147,55 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void _delete(BuildContext context, Workout w) {
     final repo = AppScope.of(context);
     final exercise = repo.exerciseFor(w);
+    SoundService.instance.delete();
     repo.deleteWorkout(w.id);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${exercise?.name ?? "Latihan"} dihapus')),
     );
   }
 
+  /// Asks for confirmation before a workout is permanently removed.
+  Future<bool> _confirmDelete(BuildContext context, Workout w) async {
+    final repo = AppScope.of(context);
+    final exercise = repo.exerciseFor(w);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus latihan?'),
+        content: Text('"${exercise?.name ?? "Latihan"}" akan dihapus dari rencana Anda.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
   void _complete(BuildContext context, Workout w) {
     final repo = AppScope.of(context);
+    SoundService.instance.select();
     repo.recordLog(w, _selected, w.totalTarget, completed: true);
   }
 
   void _openDetail(BuildContext context, Workout w) {
+    SoundService.instance.tap();
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => WorkoutDetailScreen(workout: w, day: _selected)),
     );
   }
 
-  void _openEdit(BuildContext context, Workout w) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => AddWorkoutScreen(workout: w)),
-    );
-  }
-
   Future<void> _setReminder(BuildContext context, Workout w) async {
     final repo = AppScope.of(context);
+    SoundService.instance.schedule();
 
     final granted = await NotificationService.instance.requestPermission();
     if (!context.mounted) return;

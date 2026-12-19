@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/background_music_service.dart';
+import '../services/sound_service.dart';
 import '../services/workout_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
@@ -15,6 +17,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context);
     final name = repo.profileName;
+    final storageSize = repo.storageUsageBytes;
 
     return SafeArea(
       child: ListView(
@@ -150,6 +153,90 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          const SectionHeader(title: 'Musik & Suara'),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListenableBuilder(
+                  listenable: BackgroundMusicService.instance,
+                  builder: (context, _) {
+                    final service = BackgroundMusicService.instance;
+                    return Column(
+                      children: [
+                        SwitchListTile(
+                          value: service.enabled,
+                          onChanged: (value) => service.setEnabled(value),
+                          secondary: Icon(
+                            service.enabled ? Icons.music_note : Icons.music_off,
+                            color: AppColors.textSecondary,
+                          ),
+                          title: const Text('Musik latar'),
+                          subtitle: const Text(
+                            'Putar musik otomatis saat aplikasi dibuka',
+                          ),
+                          activeTrackColor: AppColors.accent,
+                        ),
+                        _VolumeSlider(
+                          icon: Icons.music_note,
+                          value: service.volume,
+                          enabled: service.enabled,
+                          onChanged: service.setVolume,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListenableBuilder(
+                  listenable: SoundService.instance,
+                  builder: (context, _) {
+                    final service = SoundService.instance;
+                    return Column(
+                      children: [
+                        SwitchListTile(
+                          value: service.enabled,
+                          onChanged: (value) => service.setEnabled(value),
+                          secondary: Icon(
+                            service.enabled ? Icons.volume_up : Icons.volume_off,
+                            color: AppColors.textSecondary,
+                          ),
+                          title: const Text('Efek suara'),
+                          subtitle: const Text(
+                            'Bunyi saat mengetuk tombol dan aksi lainnya',
+                          ),
+                          activeTrackColor: AppColors.accent,
+                        ),
+                        _VolumeSlider(
+                          icon: Icons.volume_up,
+                          value: service.volume,
+                          enabled: service.enabled,
+                          onChanged: service.setVolume,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          const SectionHeader(
+            title: 'Perangkat',
+            subtitle: 'Penggunaan aplikasi ini di perangkat',
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  _row(context, 'Penyimpanan data', formatBytes(storageSize)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
           const SectionHeader(title: 'Tentang'),
           const SizedBox(height: 12),
           Card(
@@ -157,7 +244,7 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  _row(context, 'Aplikasi', 'RepTrack'),
+                  _row(context, 'Aplikasi', 'MyWorkout'),
                   const Divider(height: 24),
                   _row(context, 'Versi', '1.0.0'),
                   const Divider(height: 24),
@@ -217,6 +304,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _editName(BuildContext context, WorkoutRepository repo) async {
+    SoundService.instance.tap();
     final controller = TextEditingController(text: repo.profileName);
     final result = await showDialog<String>(
       context: context,
@@ -247,6 +335,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _editBody(BuildContext context, WorkoutRepository repo) async {
+    SoundService.instance.tap();
     final weightController = TextEditingController(
       text: repo.profileWeight == null ? '' : trimTrailingZero(repo.profileWeight!),
     );
@@ -319,14 +408,16 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _confirmReset(BuildContext context, WorkoutRepository repo) async {
-    final ok = await showDialog<bool>(
+    final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Hapus semua data?'),
         content: const Text(
-          'Ini akan menghapus semua latihan dan aktivitas Anda secara permanen.',
+          'Seluruh data pengguna Anda di database lokal — termasuk latihan, '
+          'aktivitas, dan profil — akan dihapus secara permanen dan tidak dapat '
+          'dikembalikan. Latihan bawaan aplikasi akan tetap tersedia.',
         ),
         actions: [
           TextButton(
@@ -335,18 +426,146 @@ class ProfileScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+            child: const Text('Lanjut', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
     );
-    if (ok == true) {
-      await repo.resetAllData();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Semua data telah dihapus')),
-        );
-      }
+    if (proceed != true || !context.mounted) return;
+
+    final confirmed = await _TypeDeleteDialog.show(context);
+    if (confirmed != true || !context.mounted) return;
+
+    SoundService.instance.delete();
+    await repo.resetAllData();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Semua data telah dihapus')),
+      );
     }
+  }
+}
+
+/// A labelled volume slider used for the background music and sound effects.
+class _VolumeSlider extends StatelessWidget {
+  final IconData icon;
+  final double value;
+  final bool enabled;
+  final ValueChanged<double> onChanged;
+
+  const _VolumeSlider({
+    required this.icon,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AppColors.textMuted),
+          Expanded(
+            child: Slider(
+              value: value,
+              onChanged: enabled ? onChanged : null,
+              min: 0,
+              max: 1,
+              divisions: 20,
+              label: '${(value * 100).round()}%',
+            ),
+          ),
+          SizedBox(
+            width: 40,
+            child: Text(
+              '${(value * 100).round()}%',
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Second (typing) confirmation for the destructive "delete all data" action.
+/// The final button stays disabled until the user types DELETE exactly.
+class _TypeDeleteDialog extends StatefulWidget {
+  const _TypeDeleteDialog();
+
+  static Future<bool> show(BuildContext context) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (_) => const _TypeDeleteDialog(),
+        ) ??
+        false;
+  }
+
+  @override
+  State<_TypeDeleteDialog> createState() => _TypeDeleteDialogState();
+}
+
+class _TypeDeleteDialogState extends State<_TypeDeleteDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onChanged);
+  }
+
+  void _onChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool get _matches => _controller.text == 'DELETE';
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text('Ketik DELETE untuk melanjutkan'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Ini adalah langkah terakhir. Ketik "DELETE" pada kolom di bawah '
+            'ini untuk mengaktifkan tombol hapus permanen.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Ketik DELETE',
+              hintText: 'DELETE',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: _matches ? () => Navigator.of(context).pop(true) : null,
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          child: const Text('Hapus permanen'),
+        ),
+      ],
+    );
   }
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/exercise.dart';
 import '../models/workout.dart';
+import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/exercise_illustration.dart';
@@ -62,6 +63,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       : (_value / _workout.totalTarget).clamp(0.0, 1.0).toDouble();
 
   void _adjust(double delta) {
+    SoundService.instance.tap();
     setState(() {
       _value = (_value + delta).clamp(0, double.infinity).toDouble();
       _syncController();
@@ -86,6 +88,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
   Future<void> _save({required bool completed}) async {
     final repo = AppScope.of(context);
+    if (completed) {
+      SoundService.instance.select();
+    } else {
+      SoundService.instance.tap();
+    }
     await repo.recordLog(_workout, widget.day, _value, completed: completed);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

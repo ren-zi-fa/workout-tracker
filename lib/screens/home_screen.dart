@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/workout.dart';
+import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_scope.dart';
@@ -48,13 +49,33 @@ class HomeScreen extends StatelessWidget {
               if (exercise == null) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: WorkoutCard(
-                  workout: w,
-                  exercise: exercise,
-                  log: repo.logFor(w.id, today),
-                  onTap: () => _openDetail(context, w, today),
-                  onEdit: () => _openEdit(context, w),
-                  onComplete: () => _complete(context, w, today),
+                child: Dismissible(
+                  key: ValueKey(w.id),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'Hapus',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  onDismissed: (_) => _delete(context, w),
+                  confirmDismiss: (_) => _confirmDelete(context, w),
+                  child: WorkoutCard(
+                    workout: w,
+                    exercise: exercise,
+                    log: repo.logFor(w.id, today),
+                    onTap: () => _openDetail(context, w, today),
+                    onComplete: () => _complete(context, w, today),
+                  ),
                 ),
               );
             }),
@@ -66,25 +87,58 @@ class HomeScreen extends StatelessWidget {
   void _complete(BuildContext context, Workout w, DateTime day) {
     final repo = AppScope.of(context);
     final exercise = repo.exerciseFor(w);
+    SoundService.instance.select();
     repo.recordLog(w, day, w.totalTarget, completed: true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${exercise?.name ?? "Latihan"} selesai 🎉')),
     );
   }
 
+  void _delete(BuildContext context, Workout w) {
+    final repo = AppScope.of(context);
+    final exercise = repo.exerciseFor(w);
+    SoundService.instance.delete();
+    repo.deleteWorkout(w.id);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${exercise?.name ?? "Latihan"} dihapus')),
+    );
+  }
+
+  /// Asks for confirmation before a workout is permanently removed.
+  Future<bool> _confirmDelete(BuildContext context, Workout w) async {
+    final repo = AppScope.of(context);
+    final exercise = repo.exerciseFor(w);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Hapus latihan?'),
+        content: Text('"${exercise?.name ?? "Latihan"}" akan dihapus dari rencana Anda.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
   void _openDetail(BuildContext context, Workout w, DateTime day) {
+    SoundService.instance.tap();
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => WorkoutDetailScreen(workout: w, day: day)),
     );
   }
 
-  void _openEdit(BuildContext context, Workout w) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => AddWorkoutScreen(workout: w)),
-    );
-  }
-
   void _openAdd(BuildContext context) {
+    SoundService.instance.tap();
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const AddWorkoutScreen()),
     );

@@ -1,12 +1,12 @@
 <div align="center">
-  <img src="docs/icon.png" alt="Ikon RepTrack" width="120" />
+  <img src="assets/images/icon/Logo-App.webp" alt="Ikon MyWorkout" width="120" />
 
-  # RepTrack
+  # MyWorkout
 
   Aplikasi perencana dan pelacak latihan pribadi yang ringan.
 </div>
 
-RepTrack membantu Anda merencanakan latihan, mencatat progres, dan menjaga konsistensi — semuanya dalam satu aplikasi yang sederhana dan mudah digunakan.
+MyWorkout membantu Anda merencanakan latihan, mencatat progres, dan menjaga konsistensi — semuanya dalam satu aplikasi yang sederhana dan mudah digunakan.
 
 ---
 
@@ -39,19 +39,6 @@ Pada halaman **Jadwal**, ketuk **"Atur pengingat"** pada sebuah latihan, lalu pi
 ### 5. Melihat Statistik
 
 Buka **Profil** untuk melihat ringkasan: jumlah latihan tercatat, latihan selesai, streak harian, dan total jarak. Di sini Anda juga dapat memperbarui nama, ukuran tubuh, atau menghapus seluruh data.
-
----
-
-## Tampilan Aplikasi
-
-<div align="center">
-  <img src="docs/screenshots/beranda.png" width="200" alt="Beranda" />
-  <img src="docs/screenshots/jadwal.png" width="200" alt="Jadwal" />
-  <img src="docs/screenshots/profil.png" width="200" alt="Profil" />
-  <img src="docs/screenshots/tambah-latihan.png" width="200" alt="Tambah Latihan" />
-  <br/>
-  <sub>Beranda · Jadwal · Profil · Tambah Latihan</sub>
-</div>
 
 ---
 

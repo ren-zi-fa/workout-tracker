@@ -6,15 +6,16 @@ import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/schedule_screen.dart';
+import 'services/sound_service.dart';
 import 'services/workout_repository.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_scope.dart';
 import 'widgets/environment_banner.dart';
 
-class RepTrackApp extends StatelessWidget {
+class MyWorkoutApp extends StatelessWidget {
   final WorkoutRepository repository;
 
-  const RepTrackApp({super.key, required this.repository});
+  const MyWorkoutApp({super.key, required this.repository});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +25,7 @@ class RepTrackApp extends StatelessWidget {
         listenable: repository,
         builder: (context, _) {
           return MaterialApp(
-            title: 'RepTrack',
+            title: 'MyWorkout',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             builder: (context, child) {
@@ -81,7 +82,10 @@ class _HomeShellState extends State<HomeShell> {
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          SoundService.instance.tap();
+          setState(() => _index = i);
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -104,6 +108,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _openAdd() {
+    SoundService.instance.tap();
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const AddWorkoutScreen()),
     );

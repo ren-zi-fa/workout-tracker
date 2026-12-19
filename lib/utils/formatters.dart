@@ -103,6 +103,19 @@ String trimTrailingZero(double value) {
   return s;
 }
 
+/// Human-readable byte size, e.g. 512 -> "512 B", 12800 -> "12.5 KB".
+String formatBytes(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  const kb = 1024;
+  const mb = 1024 * 1024;
+  const gb = 1024 * 1024 * 1024;
+  if (bytes < mb) return '${trimTrailingZero(_toFixed1(bytes / kb))} KB';
+  if (bytes < gb) return '${trimTrailingZero(_toFixed1(bytes / mb))} MB';
+  return '${trimTrailingZero(_toFixed1(bytes / gb))} GB';
+}
+
+double _toFixed1(double value) => double.parse(value.toStringAsFixed(1));
+
 /// Format minutes-since-midnight as "HH:mm", e.g. 450 -> "07:30".
 String formatTimeOfDay(int minutes) {
   final h = (minutes ~/ 60).toString().padLeft(2, '0');
