@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0] - 2026-12-19
+
+### Features
+- Add background music and sound effects
+- Improve workout deletion with swipe and confirmation
+
+### Code Improvements
+- Rebrand app to MyWorkout
+
 ## [1.0.0] - 2026-12-19
 
 ### Features
