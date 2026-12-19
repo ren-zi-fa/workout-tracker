@@ -1,0 +1,62 @@
+name: Release (Tag & Changelog)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Tag & changelog
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Always runs: computes the next version + changelog as a preview.
+      # On a PR this is only informational (no tag is created).
+      - name: Compute next version & changelog
+        id: release
+        run: |
+          node .github/scripts/release.mjs > release.json
+          cat release.json
+          echo "version=$(jq -r '.version' release.json)" >> "$GITHUB_OUTPUT"
+          echo "has_changes=$(jq -r '.hasChanges' release.json)" >> "$GITHUB_OUTPUT"
+
+      # Only on a push to main (direct push or merged PR) and when there are
+      # releasable changes (feat/fix/perf/refactor/breaking, not docs).
+      - name: Update changelog, commit & tag
+        if: github.event_name == 'push' && steps.release.outputs.has_changes == 'true'
+        run: |
+          node .github/scripts/release.mjs --write > release.json
+          VERSION="$(jq -r '.version' release.json)"
+
+          # Guard against re-tagging the same version if a run races.
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${VERSION} already exists, skipping."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add CHANGELOG.md
+          git commit -m "chore(release): v${VERSION}" || echo "No changes to commit"
+
+          git tag -a "v${VERSION}" -m "Release v${VERSION}"
+          git push origin "v${VERSION}"
+          git push origin main
