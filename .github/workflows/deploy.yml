@@ -1,12 +1,12 @@
 name: CI & Release
 
 on:
+  # No `paths-ignore` on `push`: that filter also applies to tag pushes and
+  # could skip the `release-tag` build when a tag points to a docs/changelog
+  # only commit. Tags must always trigger the release build.
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
   pull_request:
     branches: [main]
     paths-ignore:
