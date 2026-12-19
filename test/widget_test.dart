@@ -16,11 +16,11 @@ void main() {
     final repository = WorkoutRepository();
     await repository.load();
 
-    await tester.pumpWidget(RepTrackApp(repository: repository));
+    await tester.pumpWidget(MyWorkoutApp(repository: repository));
     await tester.pumpAndSettle();
 
     // First launch should show onboarding, not the shell.
-    expect(find.text('Selamat Datang di RepTrack'), findsOneWidget);
+    expect(find.text('Selamat Datang di MyWorkout'), findsOneWidget);
 
     await tester.tap(find.text('Lewati'));
     await tester.pumpAndSettle();
@@ -29,13 +29,13 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 
-  testWidgets('RepTrack boots and shows the navigation shell', (tester) async {
+  testWidgets('MyWorkout boots and shows the navigation shell', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final repository = WorkoutRepository();
     await repository.load();
     await repository.completeOnboarding(name: 'Alex');
 
-    await tester.pumpWidget(RepTrackApp(repository: repository));
+    await tester.pumpWidget(MyWorkoutApp(repository: repository));
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);

@@ -8,13 +8,12 @@ import 'exercise_illustration.dart';
 import 'progress_bar.dart';
 
 /// A card for a workout scheduled on a given day, showing its sprite, target,
-/// progress and edit/complete actions.
+/// progress and complete action.
 class WorkoutCard extends StatelessWidget {
   final Workout workout;
   final Exercise exercise;
   final ActivityLog? log;
   final VoidCallback onTap;
-  final VoidCallback onEdit;
   final VoidCallback onComplete;
 
   const WorkoutCard({
@@ -23,7 +22,6 @@ class WorkoutCard extends StatelessWidget {
     required this.exercise,
     required this.log,
     required this.onTap,
-    required this.onEdit,
     required this.onComplete,
   });
 
@@ -94,11 +92,6 @@ class WorkoutCard extends StatelessWidget {
                               ),
                         ),
                         const Spacer(),
-                        _RoundAction(
-                          icon: Icons.edit_outlined,
-                          onTap: onEdit,
-                        ),
-                        const SizedBox(width: 8),
                         _RoundAction(
                           icon: Icons.check,
                           onTap: completed ? null : onComplete,

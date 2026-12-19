@@ -1,4 +1,4 @@
-/// Environment configuration for RepTrack.
+/// Environment configuration for MyWorkout.
 ///
 /// The active environment is selected at build/run time with:
 ///   flutter run --dart-define=APP_ENV=development

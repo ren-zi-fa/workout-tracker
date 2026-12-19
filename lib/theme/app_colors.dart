@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Central color palette for RepTrack.
+/// Central color palette for MyWorkout.
 ///
 /// Clean, minimalist light palette:
 /// - [background]  — app canvas (near-white)

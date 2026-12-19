@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Material 3 light theme for RepTrack — clean and minimalist.
+/// Material 3 light theme for MyWorkout — clean and minimalist.
 class AppTheme {
   AppTheme._();
 

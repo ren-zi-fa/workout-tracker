@@ -1,6 +1,6 @@
 {
-    "name": "personal_workout_tracker",
-    "short_name": "personal_workout_tracker",
+    "name": "MyWorkout",
+    "short_name": "MyWorkout",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

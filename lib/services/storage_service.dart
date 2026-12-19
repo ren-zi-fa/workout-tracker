@@ -17,6 +17,10 @@ class StorageService {
   static const _weightKey = 'reptrack.profile.weight.v1';
   static const _heightKey = 'reptrack.profile.height.v1';
   static const _waistKey = 'reptrack.profile.waist.v1';
+  static const _musicKey = 'reptrack.music.enabled.v1';
+  static const _soundKey = 'reptrack.sound.enabled.v1';
+  static const _musicVolumeKey = 'reptrack.music.volume.v1';
+  static const _soundVolumeKey = 'reptrack.sound.volume.v1';
 
   SharedPreferences? _prefs;
 
@@ -88,7 +92,60 @@ class StorageService {
     }
   }
 
+  /// Whether the background music is enabled. Defaults to on.
+  bool get musicEnabled => getBool(_musicKey, true);
+
+  Future<void> setMusicEnabled(bool value) => setBool(_musicKey, value);
+
+  /// Whether the UI sound effects are enabled. Defaults to on.
+  bool get soundEffectsEnabled => getBool(_soundKey, true);
+
+  Future<void> setSoundEffectsEnabled(bool value) => setBool(_soundKey, value);
+
+  /// Background music volume in the 0..1 range. Defaults to 0.8.
+  double get musicVolume => _prefs?.getDouble(_musicVolumeKey) ?? 0.8;
+
+  Future<void> setMusicVolume(double value) async {
+    await _prefs?.setDouble(_musicVolumeKey, value);
+  }
+
+  /// Sound effects volume in the 0..1 range. Defaults to 1.0.
+  double get sfxVolume => _prefs?.getDouble(_soundVolumeKey) ?? 1.0;
+
+  Future<void> setSfxVolume(double value) async {
+    await _prefs?.setDouble(_soundVolumeKey, value);
+  }
+
   Future<void> clear() async {
     await _prefs?.clear();
+  }
+
+  /// Estimated size (in bytes) of all data currently persisted by the app.
+  ///
+  /// Walks every key in SharedPreferences and sums the UTF-8 byte length of
+  /// string values plus fixed sizes for primitives, so it reflects the actual
+  /// app data footprint without needing platform file access.
+  int get dataSizeBytes {
+    final prefs = _prefs;
+    if (prefs == null) return 0;
+    var bytes = 0;
+    for (final key in prefs.getKeys()) {
+      final value = prefs.get(key);
+      if (value == null) continue;
+      if (value is String) {
+        bytes += utf8.encode(value).length;
+      } else if (value is int) {
+        bytes += 8;
+      } else if (value is double) {
+        bytes += 8;
+      } else if (value is bool) {
+        bytes += 1;
+      } else if (value is List<String>) {
+        for (final item in value) {
+          bytes += utf8.encode(item).length;
+        }
+      }
+    }
+    return bytes;
   }
 }
