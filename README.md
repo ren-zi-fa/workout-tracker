@@ -10,6 +10,21 @@ MyWorkout membantu Anda merencanakan latihan, mencatat progres, dan menjaga kons
 
 ---
 
+## Instalasi (Android)
+
+1. Buka halaman **[Releases](https://github.com/ren-zi-fa/workout-tracker/releases)**.
+2. Pada rilis terbaru, unduh file **APK**.
+3. **Pilih APK yang sesuai dengan perangkat Anda:**
+   - **`app-arm64-v8a-release.apk`** — untuk sebagian besar ponsel modern *(disarankan)*.
+   - `app-armeabi-v7a-release.apk` — untuk ponsel lama (32-bit).
+   - `app-x86_64-release.apk` — untuk emulator / perangkat x86_64.
+4. Buka file APK yang sudah diunduh, lalu ketuk **Instal**.
+5. Apabila muncul peringatan *"Aplikasi tidak dikenal"* atau *"Sumber tidak dikenal"*, ketuk **Izinkan** (atau buka **Pengaturan → Izinkan dari sumber ini**) agar instalasi dapat dilanjutkan tanpa kendala.
+
+> 💡 **Tips:** Untuk pengalaman terbaik dan ukuran file yang lebih kecil, pilih **`app-arm64-v8a-release.apk`** — hampir semua ponsel Android modern menggunakan arsitektur arm64.
+
+---
+
 ## Cara Menggunakan
 
 ### 1. Memulai
