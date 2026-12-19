@@ -76,14 +76,26 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download APK artifacts
         uses: actions/download-artifact@v4
         with:
           name: android-apks
           path: apks
 
+      # Use the categorized CHANGELOG.md section for this version instead of
+      # GitHub's default commit-link notes.
+      - name: Extract changelog for this release
+        run: |
+          awk '/^## \[/{ if (++n == 2) exit; next } n == 1 { print }' CHANGELOG.md > release_notes.md
+          cat release_notes.md
+
       - name: Publish release with APKs
         uses: softprops/action-gh-release@v2
         with:
           files: apks/*.apk
-          generate_release_notes: true
+          body_path: release_notes.md
