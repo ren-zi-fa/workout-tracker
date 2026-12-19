@@ -28,9 +28,10 @@ class WorkoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = log?.value ?? 0.0;
-    final progress = workout.totalTarget <= 0
+    // Persentase dihitung terhadap target repetisi, bukan total seluruh set.
+    final progress = workout.target <= 0
         ? 0.0
-        : (value / workout.totalTarget).clamp(0.0, 1.0).toDouble();
+        : (value / workout.target).clamp(0.0, 1.0).toDouble();
     final completed = log?.completed ?? false;
     final pct = (progress * 100).round();
 
@@ -88,13 +89,13 @@ class WorkoutCard extends StatelessWidget {
                           '$pct%',
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: completed ? AppColors.accent : AppColors.textSecondary,
+                                color: completed ? AppColors.primary : AppColors.textSecondary,
                               ),
                         ),
                         const Spacer(),
                         _RoundAction(
                           icon: Icons.check,
-                          onTap: completed ? null : onComplete,
+                          onTap: (completed || progress < 1.0) ? null : onComplete,
                           filled: completed,
                         ),
                       ],
@@ -127,14 +128,14 @@ class _RoundAction extends StatelessWidget {
         height: 36,
         decoration: BoxDecoration(
           color: filled
-              ? AppColors.accent
-              : AppColors.accent.withValues(alpha: 0.14),
+              ? AppColors.primary
+              : AppColors.primary.withValues(alpha: 0.14),
           shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
           size: 20,
-          color: filled ? AppColors.background : AppColors.accent,
+          color: filled ? AppColors.background : AppColors.primary,
         ),
       ),
     );
@@ -149,18 +150,18 @@ class _DoneBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.14),
+        color: AppColors.primary.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 13, color: AppColors.accent),
+          Icon(Icons.check, size: 13, color: AppColors.primary),
           SizedBox(width: 3),
           Text(
             'Selesai',
             style: TextStyle(
-              color: AppColors.accent,
+              color: AppColors.primary,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),

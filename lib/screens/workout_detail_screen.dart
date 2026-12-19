@@ -58,9 +58,14 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     if (next != null) _exercise = next;
   }
 
-  double get _progress => _workout.totalTarget <= 0
+  // Persentase dihitung terhadap target repetisi (mis. "10 rep"), bukan
+  // total seluruh set, sehingga menyelesaikan satu "repetisi" sudah 100%.
+  double get _progress => _workout.target <= 0
       ? 0.0
-      : (_value / _workout.totalTarget).clamp(0.0, 1.0).toDouble();
+      : (_value / _workout.target).clamp(0.0, 1.0).toDouble();
+
+  /// Target dianggap tercapai (100%) saat nilai >= target repetisi.
+  bool get _targetReached => _workout.target > 0 && _value >= _workout.target;
 
   void _adjust(double delta) {
     SoundService.instance.tap();
@@ -95,14 +100,20 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     }
     await repo.recordLog(_workout, widget.day, _value, completed: completed);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          completed ? '${_exercise.name} selesai 🎉' : 'Progres disimpan',
+    if (completed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.celebration, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text('${_exercise.name} selesai')),
+            ],
+          ),
         ),
-      ),
-    );
-    if (completed) Navigator.of(context).pop();
+      );
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -173,7 +184,10 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                   ),
                 ),
                 const SizedBox(width: 16),
-                _StepButton(icon: Icons.add, onTap: () => _adjust(metric.step)),
+                _StepButton(
+                  icon: Icons.add,
+                  onTap: _targetReached ? null : () => _adjust(metric.step),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -201,15 +215,22 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.14),
+                    color: AppColors.primary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
-                    'Selesai ✓',
-                    style: TextStyle(
-                      color: AppColors.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.check, size: 16, color: AppColors.primary),
+                      SizedBox(width: 4),
+                      Text(
+                        'Selesai',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -220,8 +241,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                   child: OutlinedButton(
                     onPressed: () => _save(completed: _completed),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.accent,
-                      side: const BorderSide(color: AppColors.accent),
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -233,7 +254,9 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _completed ? null : () => _save(completed: true),
+                    onPressed: (_completed || !_targetReached)
+                        ? null
+                        : () => _save(completed: true),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -251,12 +274,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
 class _StepButton extends StatelessWidget {
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
-  const _StepButton({required this.icon, required this.onTap});
+  const _StepButton({required this.icon, this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return InkWell(
       onTap: onTap,
       customBorder: const CircleBorder(),
@@ -264,11 +288,15 @@ class _StepButton extends StatelessWidget {
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: enabled ? AppColors.surface : AppColors.surfaceAlt,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.surfaceAlt),
         ),
-        child: Icon(icon, color: AppColors.accent, size: 28),
+        child: Icon(
+          icon,
+          color: enabled ? AppColors.primary : AppColors.textMuted,
+          size: 28,
+        ),
       ),
     );
   }

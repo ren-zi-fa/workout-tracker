@@ -19,11 +19,11 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppColors.accent.withValues(alpha: 0.16),
+      backgroundColor: AppColors.primary.withValues(alpha: 0.16),
       child: Text(
         _initials,
         style: TextStyle(
-          color: AppColors.accent,
+          color: AppColors.primary,
           fontWeight: FontWeight.w800,
           fontSize: radius * 0.72,
         ),

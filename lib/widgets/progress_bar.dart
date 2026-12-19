@@ -12,7 +12,7 @@ class ProgressBar extends StatelessWidget {
     super.key,
     required this.progress,
     this.height = 8,
-    this.color = AppColors.accent,
+    this.color = AppColors.primary,
   });
 
   @override

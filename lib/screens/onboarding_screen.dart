@@ -99,7 +99,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             width: 96,
             height: 96,
             decoration: BoxDecoration(
-              color: AppColors.accent,
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(28),
             ),
             child: const Icon(
@@ -249,7 +249,7 @@ class _DotsIndicator extends StatelessWidget {
             width: active == i ? 22 : 8,
             height: 8,
             decoration: BoxDecoration(
-              color: active == i ? AppColors.accent : AppColors.surfaceAlt,
+              color: active == i ? AppColors.primary : AppColors.surfaceAlt,
               borderRadius: BorderRadius.circular(4),
             ),
           ),

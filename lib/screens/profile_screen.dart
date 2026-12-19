@@ -81,21 +81,25 @@ class ProfileScreen extends StatelessWidget {
                   label: 'Latihan tercatat',
                   value: '${repo.loggedCount}',
                   icon: Icons.fitness_center,
+                  color: AppColors.primary,
                 ),
                 StatCard(
                   label: 'Selesai',
                   value: '${repo.completedCount}',
                   icon: Icons.check_circle_outline,
+                  color: AppColors.success,
                 ),
                 StatCard(
                   label: 'Streak hari',
                   value: '${repo.currentStreak()} hari',
                   icon: Icons.local_fire_department,
+                  color: AppColors.accent,
                 ),
                 StatCard(
                   label: 'Total jarak',
                   value: '${repo.totalDistanceKm} km',
                   icon: Icons.route_outlined,
+                  color: AppColors.info,
                 ),
               ];
               return Wrap(
@@ -177,7 +181,7 @@ class ProfileScreen extends StatelessWidget {
                           subtitle: const Text(
                             'Putar musik otomatis saat aplikasi dibuka',
                           ),
-                          activeTrackColor: AppColors.accent,
+                          activeTrackColor: AppColors.primary,
                         ),
                         _VolumeSlider(
                           icon: Icons.music_note,
@@ -207,7 +211,7 @@ class ProfileScreen extends StatelessWidget {
                           subtitle: const Text(
                             'Bunyi saat mengetuk tombol dan aksi lainnya',
                           ),
-                          activeTrackColor: AppColors.accent,
+                          activeTrackColor: AppColors.primary,
                         ),
                         _VolumeSlider(
                           icon: Icons.volume_up,

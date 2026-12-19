@@ -331,7 +331,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
             Card(
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: const Icon(Icons.event, color: AppColors.accent),
+                leading: const Icon(Icons.event, color: AppColors.primary),
                 title: Text(_dateLabel),
                 trailing:
                     const Icon(Icons.chevron_right, color: AppColors.textMuted),
@@ -460,7 +460,7 @@ class _ExerciseTile extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppColors.accent : AppColors.border,
+            color: selected ? AppColors.primary : AppColors.border,
             width: 1.6,
           ),
         ),
@@ -476,7 +476,7 @@ class _ExerciseTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: selected ? AppColors.accent : AppColors.textSecondary,
+                    color: selected ? AppColors.primary : AppColors.textSecondary,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
             ),
