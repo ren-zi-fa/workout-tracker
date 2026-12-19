@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-12-19
+
+### Bug Fixes
+
+- show dynamic app version instead of hardcoded value
 ## [1.2.0] - 2026-12-19
 
 ### Features
