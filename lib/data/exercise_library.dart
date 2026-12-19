@@ -1,6 +1,6 @@
 import '../models/exercise.dart';
 
-/// Predefined exercise library shipped with RepTrack.
+/// Predefined exercise library shipped with MyWorkout.
 class ExerciseLibrary {
   ExerciseLibrary._();
 
