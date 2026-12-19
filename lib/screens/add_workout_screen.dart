@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/exercise_library.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
+import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_scope.dart';
@@ -93,6 +94,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
   }
 
   Future<void> _pickDate() async {
+    SoundService.instance.schedule();
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
@@ -172,6 +174,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
 
     if (!mounted) return;
     Navigator.of(context).pop();
+    SoundService.instance.select();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(workout == null ? 'Latihan ditambahkan' : 'Latihan diperbarui'),
@@ -205,6 +208,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     );
 
     if (ok == true) {
+      SoundService.instance.delete();
       await repo.deleteWorkout(workout.id);
       if (exercise != null &&
           exercise.isCustom &&
@@ -257,7 +261,10 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                   ),
                 ],
                 selected: {_mode},
-                onSelectionChanged: (s) => setState(() => _mode = s.first),
+                onSelectionChanged: (s) {
+                  SoundService.instance.tap();
+                  setState(() => _mode = s.first);
+                },
               ),
               const SizedBox(height: 20),
             ],
@@ -371,6 +378,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                 exercise: e,
                 selected: e.id == _selectedExerciseId,
                 onTap: () => setState(() {
+                  SoundService.instance.select();
                   _selectedExerciseId = e.id;
                   _targetController.text = e.metric.formatValue(e.defaultTarget);
                   _setsController.text = '${e.defaultSets ?? 3}';
@@ -420,7 +428,10 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
             ),
           ],
           selected: {_customMetric},
-          onSelectionChanged: (s) => setState(() => _customMetric = s.first),
+          onSelectionChanged: (s) {
+            SoundService.instance.tap();
+            setState(() => _customMetric = s.first);
+          },
         ),
       ],
     );

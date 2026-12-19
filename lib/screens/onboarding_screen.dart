@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_scope.dart';
 
@@ -33,6 +34,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _next() {
+    SoundService.instance.tap();
     _controller.animateToPage(
       1,
       duration: const Duration(milliseconds: 320),
@@ -43,6 +45,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish() async {
     if (_saving) return;
     setState(() => _saving = true);
+    SoundService.instance.select();
 
     final repo = AppScope.of(context);
     await repo.completeOnboarding(
@@ -107,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 32),
           Text(
-            'Selamat Datang di RepTrack',
+            'Selamat Datang di MyWorkout',
             textAlign: TextAlign.center,
             style: textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w800,
