@@ -10,15 +10,6 @@ import '../utils/formatters.dart';
 import 'notification_service.dart';
 import 'storage_service.dart';
 
-/// Aggregated activity for a single day.
-class DaySummary {
-  final DateTime day;
-  final int logged;
-  final int completed;
-
-  const DaySummary({required this.day, required this.logged, required this.completed});
-}
-
 /// Single source of truth for all workout data.
 ///
 /// A [ChangeNotifier] that persists to local storage and is consumed through
@@ -30,9 +21,6 @@ class WorkoutRepository extends ChangeNotifier {
   final List<Workout> _workouts = [];
   final List<ActivityLog> _logs = [];
 
-  bool _loaded = false;
-
-  bool get loaded => _loaded;
   String get profileName => storage.profileName ?? 'Alex';
   bool get onboardingDone => storage.onboardingDone;
 
@@ -61,7 +49,6 @@ class WorkoutRepository extends ChangeNotifier {
     await DatabaseSeeder(storage).seedIfNeeded();
 
     _reload();
-    _loaded = true;
     notifyListeners();
   }
 
@@ -121,8 +108,6 @@ class WorkoutRepository extends ChangeNotifier {
   }
 
   Exercise? exerciseFor(Workout workout) => exerciseById(workout.exerciseId);
-
-  bool isCustomExercise(String id) => exerciseById(id)?.isCustom ?? false;
 
   // ---------------------------------------------------------------------------
   // Exercises
@@ -332,12 +317,6 @@ class WorkoutRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> deleteLog(String id) async {
-    _logs.removeWhere((l) => l.id == id);
-    await _save();
-    notifyListeners();
-  }
-
   // ---------------------------------------------------------------------------
   // Statistics
   // ---------------------------------------------------------------------------
@@ -353,14 +332,6 @@ class WorkoutRepository extends ChangeNotifier {
     return map;
   }
 
-  int get totalReps {
-    var sum = 0;
-    for (final l in _logs) {
-      if (l.metric == WorkoutMetric.reps) sum += l.value.round();
-    }
-    return sum;
-  }
-
   double get totalDistanceKm {
     var sum = 0.0;
     for (final l in _logs) {
@@ -369,22 +340,9 @@ class WorkoutRepository extends ChangeNotifier {
     return double.parse(sum.toStringAsFixed(1));
   }
 
-  int get totalDurationSeconds {
-    var sum = 0;
-    for (final l in _logs) {
-      if (l.metric == WorkoutMetric.seconds) sum += l.value.round();
-    }
-    return sum;
-  }
-
   int get loggedCount => _logs.length;
 
   int get completedCount => _logs.where((l) => l.completed).length;
-
-  double get completionRate {
-    if (_logs.isEmpty) return 0;
-    return completedCount / _logs.length;
-  }
 
   int currentStreak() {
     final done = <String>{};
@@ -402,55 +360,6 @@ class WorkoutRepository extends ChangeNotifier {
       day = day.subtract(const Duration(days: 1));
     }
     return streak;
-  }
-
-  /// Completed activities per day over the last [days] days (oldest first).
-  List<DaySummary> recentDaySummaries(int days) {
-    final today = normalizeDay(DateTime.now());
-    final result = <DaySummary>[];
-    for (var i = days - 1; i >= 0; i--) {
-      final day = today.subtract(Duration(days: i));
-      var logged = 0;
-      var completed = 0;
-      for (final l in _logs) {
-        if (_sameDay(l.date, day)) {
-          logged++;
-          if (l.completed) completed++;
-        }
-      }
-      result.add(DaySummary(day: day, logged: logged, completed: completed));
-    }
-    return result;
-  }
-
-  List<ActivityLog> logsOnDay(DateTime day) {
-    final key = normalizeDay(day);
-    return _logs.where((l) => _sameDay(l.date, key)).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-  }
-
-  List<ActivityLog> logsSortedDesc() {
-    final sorted = [..._logs]..sort((a, b) {
-        final byDate = b.date.compareTo(a.date);
-        if (byDate != 0) return byDate;
-        return a.name.compareTo(b.name);
-      });
-    return sorted;
-  }
-
-  /// Sum of completed values for the current month, keyed by metric.
-  Map<WorkoutMetric, double> currentMonthTotals() {
-    final now = DateTime.now();
-    final totals = <WorkoutMetric, double>{
-      WorkoutMetric.reps: 0,
-      WorkoutMetric.seconds: 0,
-      WorkoutMetric.kilometers: 0,
-    };
-    for (final l in _logs) {
-      if (l.date.year != now.year || l.date.month != now.month) continue;
-      totals[l.metric] = (totals[l.metric] ?? 0) + l.value;
-    }
-    return totals;
   }
 
   // ---------------------------------------------------------------------------

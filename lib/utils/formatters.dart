@@ -65,33 +65,8 @@ String monthName(DateTime d, {bool short = false}) =>
 String formatDateLong(DateTime d) =>
     '${weekdayName(d)}, ${monthName(d, short: true)} ${d.day}';
 
-/// e.g. "Dec 18"
-String formatDay(DateTime d) => '${monthName(d, short: true)} ${d.day}';
-
 /// e.g. "18 Dec 2026"
 String formatDayFull(DateTime d) => '${d.day} ${monthName(d, short: true)} ${d.year}';
-
-/// e.g. "Friday"
-String formatWeekday(DateTime d) => weekdayName(d);
-
-/// Human-readable total duration, e.g. "45 dtk", "12 mnt", "1 jam 20 mnt".
-String formatDuration(int totalSeconds) {
-  if (totalSeconds < 60) return '$totalSeconds dtk';
-  final hours = totalSeconds ~/ 3600;
-  final minutes = (totalSeconds % 3600) ~/ 60;
-  if (hours == 0) return '$minutes mnt';
-  if (minutes == 0) return '$hours jam';
-  return '$hours jam $minutes mnt';
-}
-
-/// Time-of-day greeting.
-String greetingForHour(int hour) {
-  if (hour < 5) return 'Selamat malam';
-  if (hour < 12) return 'Selamat pagi';
-  if (hour < 17) return 'Selamat siang';
-  if (hour < 21) return 'Selamat sore';
-  return 'Selamat malam';
-}
 
 /// Trim a trailing ".0" from a numeric value, e.g. 72.0 -> "72", 72.5 -> "72.5".
 String trimTrailingZero(double value) {
