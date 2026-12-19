@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.0] - 2026-12-19
+
+### Features
+- Add data backup and restore with zip compression
+
 ## [1.1.0] - 2026-12-19
 
 ### Features
