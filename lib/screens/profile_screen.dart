@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../services/backup_service.dart';
 import '../services/background_music_service.dart';
@@ -286,7 +287,13 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   _row(context, 'Aplikasi', 'MyWorkout'),
                   const Divider(height: 24),
-                  _row(context, 'Versi', '1.0.0'),
+                  FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (context, snapshot) {
+                      final version = snapshot.data?.version;
+                      return _row(context, 'Versi', version ?? '—');
+                    },
+                  ),
                   const Divider(height: 24),
                   _row(context, 'Penyimpanan', 'Hanya di perangkat'),
                 ],
