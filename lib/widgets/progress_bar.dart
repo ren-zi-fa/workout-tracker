@@ -7,12 +7,14 @@ class ProgressBar extends StatelessWidget {
   final double progress; // 0..1
   final double height;
   final Color color;
+  final Color backgroundColor;
 
   const ProgressBar({
     super.key,
     required this.progress,
     this.height = 8,
     this.color = AppColors.primary,
+    this.backgroundColor = AppColors.surfaceAlt,
   });
 
   @override
@@ -28,7 +30,7 @@ class ProgressBar extends StatelessWidget {
           return LinearProgressIndicator(
             value: v,
             minHeight: height,
-            backgroundColor: AppColors.surfaceAlt,
+            backgroundColor: backgroundColor,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           );
         },

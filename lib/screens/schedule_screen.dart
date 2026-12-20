@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/workout.dart';
@@ -46,9 +47,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             child: Text(
               'Jadwal',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -164,7 +165,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Hapus latihan?'),
-        content: Text('"${exercise?.name ?? "Latihan"}" akan dihapus dari rencana Anda.'),
+        content: Text(
+          '"${exercise?.name ?? "Latihan"}" akan dihapus dari rencana Anda.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -172,7 +175,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -189,7 +195,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void _openDetail(BuildContext context, Workout w) {
     SoundService.instance.tap();
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => WorkoutDetailScreen(workout: w, day: _selected)),
+      MaterialPageRoute(
+        builder: (_) => WorkoutDetailScreen(workout: w, day: _selected),
+      ),
     );
   }
 
@@ -221,11 +229,27 @@ class _DayChip extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         width: 52,
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surface,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: selected
+                ? const [AppColors.green, AppColors.greenDeep]
+                : const [AppColors.surface, AppColors.greenSoft],
+          ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.greenDeep : AppColors.cardBorder,
+            width: selected ? 1.4 : 1,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.green.withValues(alpha: 0.28),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -234,8 +258,8 @@ class _DayChip extends StatelessWidget {
               _weekdayShort(day),
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: selected ? AppColors.background : AppColors.textMuted,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.greenDeep,
               ),
             ),
             const SizedBox(height: 2),
@@ -244,7 +268,7 @@ class _DayChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: selected ? AppColors.background : AppColors.textPrimary,
+                color: selected ? Colors.white : AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
@@ -254,7 +278,7 @@ class _DayChip extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isToday
-                    ? (selected ? AppColors.background : AppColors.primary)
+                    ? (selected ? Colors.white : AppColors.green)
                     : Colors.transparent,
               ),
             ),
@@ -263,8 +287,8 @@ class _DayChip extends StatelessWidget {
                 '$count',
                 style: TextStyle(
                   fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? AppColors.background : AppColors.textSecondary,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : AppColors.greenDeep,
                 ),
               ),
           ],
@@ -286,27 +310,66 @@ class _EmptyDay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.event_available, size: 44, color: AppColors.textMuted),
-            const SizedBox(height: 12),
-            Text(
-              'Tidak ada latihan pada hari ini',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: SizedBox(
+          width: double.infinity,
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.cardBorder),
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Ketuk + untuk menjadwalkan sesuatu.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+            child: Ink(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.surface, AppColors.greenSoft],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [AppColors.greenMist, AppColors.greenLight],
+                        ),
+                        border: Border.all(color: AppColors.green, width: 1.2),
+                      ),
+                      child: const FaIcon(
+                        FontAwesomeIcons.calendarCheck,
+                        size: 30,
+                        color: AppColors.greenDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Tidak ada latihan pada hari ini',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Ketuk + untuk menjadwalkan sesuatu.',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

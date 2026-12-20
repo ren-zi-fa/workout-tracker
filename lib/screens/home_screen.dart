@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/workout.dart';
@@ -8,6 +9,7 @@ import '../widgets/app_scope.dart';
 import '../widgets/contribution_heatmap.dart';
 import '../widgets/reminder.dart';
 import '../widgets/section_header.dart';
+import '../widgets/share_sheet.dart';
 import '../widgets/workout_card.dart';
 import 'add_workout_screen.dart';
 import 'workout_detail_screen.dart';
@@ -30,9 +32,9 @@ class HomeScreen extends StatelessWidget {
           Text(
             formatDateLong(now),
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+            ),
           ),
           const SizedBox(height: 24),
           ContributionHeatmap(activityByDay: repo.heatmapData()),
@@ -40,6 +42,16 @@ class HomeScreen extends StatelessWidget {
           SectionHeader(
             title: 'Latihan Hari Ini',
             subtitle: '${todaysWorkouts.length} terjadwal',
+            trailing: todaysWorkouts.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () => _openShare(context, today),
+                    icon: const FaIcon(
+                      FontAwesomeIcons.shareNodes,
+                      color: AppColors.greenDeep,
+                    ),
+                    tooltip: 'Bagikan',
+                  ),
           ),
           const SizedBox(height: 12),
           if (todaysWorkouts.isEmpty)
@@ -132,7 +144,9 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Hapus latihan?'),
-        content: Text('"${exercise?.name ?? "Latihan"}" akan dihapus dari rencana Anda.'),
+        content: Text(
+          '"${exercise?.name ?? "Latihan"}" akan dihapus dari rencana Anda.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -140,7 +154,10 @@ class HomeScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+            child: const Text(
+              'Hapus',
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -151,15 +168,22 @@ class HomeScreen extends StatelessWidget {
   void _openDetail(BuildContext context, Workout w, DateTime day) {
     SoundService.instance.tap();
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => WorkoutDetailScreen(workout: w, day: day)),
+      MaterialPageRoute(
+        builder: (_) => WorkoutDetailScreen(workout: w, day: day),
+      ),
     );
   }
 
   void _openAdd(BuildContext context) {
     SoundService.instance.tap();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AddWorkoutScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const AddWorkoutScreen()));
+  }
+
+  void _openShare(BuildContext context, DateTime day) {
+    SoundService.instance.tap();
+    final repo = AppScope.of(context);
+    ShareSheet.show(context, repo.todaySummary(day));
   }
 }
 
@@ -171,33 +195,67 @@ class _EmptyToday extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Icon(Icons.self_improvement, size: 40, color: AppColors.textMuted),
-            const SizedBox(height: 12),
-            Text(
-              'Tidak ada latihan terjadwal hari ini',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
+      child: Ink(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.surface, AppColors.greenSoft],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.greenMist, AppColors.greenLight],
                   ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Ketuk + untuk menambah latihan ke rencana Anda.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah Latihan'),
-            ),
-          ],
+                  border: Border.all(color: AppColors.green, width: 1.2),
+                ),
+                child: const FaIcon(
+                  FontAwesomeIcons.dumbbell,
+                  size: 30,
+                  color: AppColors.greenDeep,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Tidak ada latihan terjadwal hari ini',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Ketuk + untuk menambah latihan ke rencana Anda.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: onAdd,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.greenDeep,
+                ),
+                icon: const FaIcon(FontAwesomeIcons.plus),
+                label: const Text('Tambah Latihan'),
+              ),
+            ],
+          ),
         ),
       ),
     );

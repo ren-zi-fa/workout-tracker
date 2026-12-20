@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exposes the app's cache directory (where shared images are written) to the
+     FileProvider used when handing images to Instagram Stories. -->
+<paths>
+    <cache-path name="shared_images" path="." />
+</paths>

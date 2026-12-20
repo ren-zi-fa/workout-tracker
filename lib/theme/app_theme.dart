@@ -52,7 +52,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border),
+          side: const BorderSide(color: AppColors.cardBorder),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(

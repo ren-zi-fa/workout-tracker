@@ -36,74 +36,119 @@ class WorkoutCard extends StatelessWidget {
     final pct = (progress * 100).round();
 
     return Card(
-      child: InkWell(
-        onTap: onTap,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              ExerciseIllustration(asset: exercise.asset, size: 58),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            exercise.name,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (completed) const _DoneBadge(),
-                      ],
+        side: BorderSide(
+          color: completed ? AppColors.green : AppColors.cardBorder,
+          width: completed ? 1.4 : 1,
+        ),
+      ),
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: completed
+                ? const [AppColors.greenSoft, AppColors.greenMist]
+                : const [AppColors.surface, AppColors.greenSoft],
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.greenSoft, AppColors.greenMist],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Target: ${workout.targetLabel}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Selesai: ${workout.metric.format(value)}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                    ),
-                    const SizedBox(height: 12),
-                    ProgressBar(progress: progress),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Text(
-                          '$pct%',
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: completed ? AppColors.primary : AppColors.textSecondary,
-                              ),
-                        ),
-                        const Spacer(),
-                        _RoundAction(
-                          icon: Icons.check,
-                          onTap: (completed || progress < 1.0) ? null : onComplete,
-                          filled: completed,
-                        ),
-                      ],
-                    ),
-                  ],
+                    border: Border.all(color: AppColors.greenLight),
+                  ),
+                  child: ExerciseIllustration(asset: exercise.asset, size: 46),
                 ),
-              ),
-            ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              exercise.name,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (completed) const _DoneBadge(),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Target: ${workout.targetLabel}',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Selesai: ${workout.metric.format(value)}',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: 12),
+                      ProgressBar(
+                        progress: progress,
+                        color: completed
+                            ? AppColors.greenDeep
+                            : AppColors.green,
+                        backgroundColor: completed
+                            ? AppColors.greenLight
+                            : AppColors.greenMist,
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Text(
+                            '$pct%',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: completed
+                                      ? AppColors.greenDeep
+                                      : AppColors.green,
+                                ),
+                          ),
+                          const Spacer(),
+                          _RoundAction(
+                            icon: Icons.check,
+                            onTap: (completed || progress < 1.0)
+                                ? null
+                                : onComplete,
+                            filled: completed,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -128,14 +173,14 @@ class _RoundAction extends StatelessWidget {
         height: 36,
         decoration: BoxDecoration(
           color: filled
-              ? AppColors.primary
-              : AppColors.primary.withValues(alpha: 0.14),
+              ? AppColors.greenDeep
+              : AppColors.green.withValues(alpha: 0.16),
           shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
           size: 20,
-          color: filled ? AppColors.background : AppColors.primary,
+          color: filled ? Colors.white : AppColors.greenDeep,
         ),
       ),
     );
@@ -150,18 +195,19 @@ class _DoneBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.14),
+        color: AppColors.green.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.greenLight),
       ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check, size: 13, color: AppColors.primary),
+          Icon(Icons.check, size: 13, color: AppColors.greenDeep),
           SizedBox(width: 3),
           Text(
             'Selesai',
             style: TextStyle(
-              color: AppColors.primary,
+              color: AppColors.greenDeep,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),

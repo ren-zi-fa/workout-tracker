@@ -47,6 +47,8 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Provides androidx.core.content.FileProvider used for Instagram Stories.
+    implementation("androidx.core:core-ktx:1.13.1")
 }
 
 flutter {

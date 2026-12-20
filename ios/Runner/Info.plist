@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>instagram-stories</string>
+	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Simpan kartu latihan Anda ke galeri foto.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Simpan kartu latihan Anda ke galeri foto.</string>
 </dict>
 </plist>
