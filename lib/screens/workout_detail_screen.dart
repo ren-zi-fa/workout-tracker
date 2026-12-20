@@ -68,9 +68,13 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     return target > 0 ? target : double.infinity;
   }
 
-  double get _progress => _workout.totalTarget <= 0
+  // Persentase dihitung terhadap target repetisi, bukan total seluruh set.
+  double get _progress => _workout.target <= 0
       ? 0.0
-      : (_value / _workout.totalTarget).clamp(0.0, 1.0).toDouble();
+      : (_value / _workout.target).clamp(0.0, 1.0).toDouble();
+
+  /// Target dianggap tercapai (100%) saat nilai >= target repetisi.
+  bool get _targetReached => _workout.target > 0 && _value >= _workout.target;
 
   void _adjust(double delta) {
     SoundService.instance.tap();
@@ -116,14 +120,24 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       completed: completed,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          completed ? '${_exercise.name} selesai 🎉' : 'Progres disimpan',
+    if (completed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.celebration, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text('${_exercise.name} selesai')),
+            ],
+          ),
         ),
-      ),
-    );
-    if (completed) Navigator.of(context).pop();
+      );
+      Navigator.of(context).pop();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Progres disimpan')),
+      );
+    }
   }
 
   @override
@@ -295,7 +309,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                   const SizedBox(width: 16),
                   _StepButton(
                     icon: FontAwesomeIcons.plus,
-                    onTap: () => _adjust(metric.step),
+                    onTap: _targetReached ? null : () => _adjust(metric.step),
                     primary: true,
                   ),
                 ],
@@ -389,7 +403,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
-                      onPressed: _completed
+                      onPressed: (_completed || !_targetReached)
                           ? null
                           : () => _save(completed: true),
                       style: FilledButton.styleFrom(
@@ -397,7 +411,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                         foregroundColor: Colors.white,
                         disabledBackgroundColor: AppColors.greenMist,
                         disabledForegroundColor: AppColors.greenDeep,
-                        elevation: _completed ? 0 : 2,
+                        elevation: (_completed || !_targetReached) ? 0 : 2,
                         shadowColor: AppColors.green.withValues(alpha: 0.4),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
@@ -422,7 +436,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
 class _StepButton extends StatelessWidget {
   final FaIconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool primary;
 
   const _StepButton({
@@ -433,6 +447,7 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return InkWell(
       onTap: onTap,
       customBorder: const CircleBorder(),
@@ -441,29 +456,44 @@ class _StepButton extends StatelessWidget {
         height: 56,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: primary
-                ? const [AppColors.green, AppColors.greenDeep]
-                : const [AppColors.surface, AppColors.greenSoft],
-          ),
+          gradient: enabled
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: primary
+                      ? const [AppColors.green, AppColors.greenDeep]
+                      : const [AppColors.surface, AppColors.greenSoft],
+                )
+              : null,
+          color: enabled ? null : AppColors.surfaceAlt,
           shape: BoxShape.circle,
           border: Border.all(
-            color: primary ? AppColors.greenDeep : AppColors.cardBorder,
+            color: !enabled
+                ? AppColors.border
+                : primary
+                ? AppColors.greenDeep
+                : AppColors.cardBorder,
             width: 1.4,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.green.withValues(alpha: primary ? 0.30 : 0.14),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: AppColors.green.withValues(
+                      alpha: primary ? 0.30 : 0.14,
+                    ),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
         ),
         child: FaIcon(
           icon,
-          color: primary ? Colors.white : AppColors.greenDeep,
+          color: !enabled
+              ? AppColors.textMuted
+              : primary
+              ? Colors.white
+              : AppColors.greenDeep,
           size: 24,
         ),
       ),

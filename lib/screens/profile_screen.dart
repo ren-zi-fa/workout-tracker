@@ -1,6 +1,8 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
+import '../services/backup_service.dart';
 import '../services/background_music_service.dart';
 import '../services/sound_service.dart';
 import '../services/workout_repository.dart';
@@ -80,25 +82,25 @@ class ProfileScreen extends StatelessWidget {
                   label: 'Latihan tercatat',
                   value: '${repo.loggedCount}',
                   icon: FontAwesomeIcons.dumbbell,
-                  color: AppColors.blue,
+                  color: AppColors.primary,
                 ),
                 StatCard(
                   label: 'Selesai',
                   value: '${repo.completedCount}',
                   icon: FontAwesomeIcons.circleCheck,
-                  color: AppColors.green,
+                  color: AppColors.success,
                 ),
                 StatCard(
                   label: 'Streak hari',
                   value: '${repo.currentStreak()} hari',
                   icon: FontAwesomeIcons.fire,
-                  color: AppColors.orange,
+                  color: AppColors.accent,
                 ),
                 StatCard(
                   label: 'Total jarak',
                   value: '${repo.totalDistanceKm} km',
                   icon: FontAwesomeIcons.road,
-                  color: AppColors.purple,
+                  color: AppColors.info,
                 ),
               ];
               return Wrap(
@@ -184,7 +186,7 @@ class ProfileScreen extends StatelessWidget {
                           subtitle: const Text(
                             'Putar musik otomatis saat aplikasi dibuka',
                           ),
-                          activeTrackColor: AppColors.accent,
+                          activeTrackColor: AppColors.primary,
                         ),
                         _VolumeSlider(
                           icon: FontAwesomeIcons.music,
@@ -219,7 +221,7 @@ class ProfileScreen extends StatelessWidget {
                           subtitle: const Text(
                             'Bunyi saat mengetuk tombol dan aksi lainnya',
                           ),
-                          activeTrackColor: AppColors.accent,
+                          activeTrackColor: AppColors.primary,
                         ),
                         _VolumeSlider(
                           icon: FontAwesomeIcons.volumeHigh,
@@ -252,6 +254,45 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          const SectionHeader(
+            title: 'Cadangan Data',
+            subtitle: 'Simpan atau pulihkan data Anda',
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.save_alt,
+                    color: AppColors.textSecondary,
+                  ),
+                  title: const Text('Backup data'),
+                  subtitle: const Text('Simpan semua data ke file terkompresi'),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.textMuted,
+                  ),
+                  onTap: () => _backupData(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.restore,
+                    color: AppColors.textSecondary,
+                  ),
+                  title: const Text('Import data'),
+                  subtitle: const Text('Pulihkan data dari file cadangan'),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.textMuted,
+                  ),
+                  onTap: () => _importData(context, repo),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
           const SectionHeader(title: 'Tentang'),
           const SizedBox(height: 12),
           Card(
@@ -261,7 +302,13 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   _row(context, 'Aplikasi', 'MyWorkout'),
                   const Divider(height: 24),
-                  _row(context, 'Versi', '1.0.0'),
+                  FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (context, snapshot) {
+                      final version = snapshot.data?.version;
+                      return _row(context, 'Versi', version ?? '—');
+                    },
+                  ),
                   const Divider(height: 24),
                   _row(context, 'Penyimpanan', 'Hanya di perangkat'),
                 ],
@@ -420,6 +467,75 @@ class ProfileScreen extends StatelessWidget {
     final value = double.tryParse(text.trim().replaceAll(',', '.'));
     if (value == null || value <= 0) return null;
     return value;
+  }
+
+  Future<void> _backupData(BuildContext context) async {
+    SoundService.instance.tap();
+    try {
+      final fileName = await BackupService.instance.saveBackup();
+      if (!context.mounted) return;
+      if (fileName == null) return; // user cancelled the dialog
+      SoundService.instance.select();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cadangan tersimpan: $fileName')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan cadangan: $e')),
+      );
+    }
+  }
+
+  Future<void> _importData(BuildContext context, WorkoutRepository repo) async {
+    SoundService.instance.tap();
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Pulihkan dari cadangan?'),
+        content: const Text(
+          'Seluruh data saat ini — termasuk latihan, aktivitas, dan profil — '
+          'akan digantikan dengan isi file cadangan yang Anda pilih. Tindakan '
+          'ini tidak dapat dibatalkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Lanjut'),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !context.mounted) return;
+
+    try {
+      final doc = await BackupService.instance.pickBackup();
+      if (!context.mounted) return;
+      if (doc == null) return; // user cancelled the picker
+
+      await repo.importData(doc.entries);
+      if (!context.mounted) return;
+      SoundService.instance.select();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Data berhasil dipulihkan')),
+      );
+    } on FormatException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memulihkan data: $e')),
+      );
+    }
   }
 
   Future<void> _confirmReset(BuildContext context, WorkoutRepository repo) async {

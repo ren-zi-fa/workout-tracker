@@ -19,7 +19,7 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = color ?? AppColors.accent;
+    final tint = color ?? AppColors.primary;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -30,10 +30,10 @@ class StatCard extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
+                color: tint.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: FaIcon(icon, color: accent, size: 20),
+              child: FaIcon(icon, color: tint, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(

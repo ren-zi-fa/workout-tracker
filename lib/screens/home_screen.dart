@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/contribution_heatmap.dart';
+import '../widgets/reminder.dart';
 import '../widgets/section_header.dart';
 import '../widgets/share_sheet.dart';
 import '../widgets/workout_card.dart';
@@ -81,12 +82,21 @@ class HomeScreen extends StatelessWidget {
                   ),
                   onDismissed: (_) => _delete(context, w),
                   confirmDismiss: (_) => _confirmDelete(context, w),
-                  child: WorkoutCard(
-                    workout: w,
-                    exercise: exercise,
-                    log: repo.logFor(w.id, today),
-                    onTap: () => _openDetail(context, w, today),
-                    onComplete: () => _complete(context, w, today),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      WorkoutCard(
+                        workout: w,
+                        exercise: exercise,
+                        log: repo.logFor(w.id, today),
+                        onTap: () => _openDetail(context, w, today),
+                        onComplete: () => _complete(context, w, today),
+                      ),
+                      ReminderButton(
+                        workout: w,
+                        onTap: () => showWorkoutReminder(context, w),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -100,9 +110,17 @@ class HomeScreen extends StatelessWidget {
     final repo = AppScope.of(context);
     final exercise = repo.exerciseFor(w);
     SoundService.instance.select();
-    repo.recordLog(w, day, w.totalTarget, completed: true);
+    repo.recordLog(w, day, w.target, completed: true);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${exercise?.name ?? "Latihan"} selesai 🎉')),
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.celebration, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text('${exercise?.name ?? "Latihan"} selesai')),
+          ],
+        ),
+      ),
     );
   }
 

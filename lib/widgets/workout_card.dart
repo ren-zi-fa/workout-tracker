@@ -28,9 +28,10 @@ class WorkoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = log?.value ?? 0.0;
-    final progress = workout.totalTarget <= 0
+    // Persentase dihitung terhadap target repetisi, bukan total seluruh set.
+    final progress = workout.target <= 0
         ? 0.0
-        : (value / workout.totalTarget).clamp(0.0, 1.0).toDouble();
+        : (value / workout.target).clamp(0.0, 1.0).toDouble();
     final completed = log?.completed ?? false;
     final pct = (progress * 100).round();
 
@@ -136,7 +137,9 @@ class WorkoutCard extends StatelessWidget {
                           const Spacer(),
                           _RoundAction(
                             icon: Icons.check,
-                            onTap: completed ? null : onComplete,
+                            onTap: (completed || progress < 1.0)
+                                ? null
+                                : onComplete,
                             filled: completed,
                           ),
                         ],

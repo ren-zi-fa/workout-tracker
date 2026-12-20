@@ -2,11 +2,11 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/workout.dart';
-import '../services/notification_service.dart';
 import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_scope.dart';
+import '../widgets/reminder.dart';
 import '../widgets/section_header.dart';
 import '../widgets/workout_card.dart';
 import 'workout_detail_screen.dart';
@@ -129,9 +129,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                                 onTap: () => _openDetail(context, w),
                                 onComplete: () => _complete(context, w),
                               ),
-                              _ReminderButton(
+                              ReminderButton(
                                 workout: w,
-                                onTap: () => _setReminder(context, w),
+                                onTap: () => showWorkoutReminder(context, w),
                               ),
                             ],
                           ),
@@ -189,7 +189,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void _complete(BuildContext context, Workout w) {
     final repo = AppScope.of(context);
     SoundService.instance.select();
-    repo.recordLog(w, _selected, w.totalTarget, completed: true);
+    repo.recordLog(w, _selected, w.target, completed: true);
   }
 
   void _openDetail(BuildContext context, Workout w) {
@@ -199,86 +199,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         builder: (_) => WorkoutDetailScreen(workout: w, day: _selected),
       ),
     );
-  }
-
-  Future<void> _setReminder(BuildContext context, Workout w) async {
-    final repo = AppScope.of(context);
-    SoundService.instance.schedule();
-
-    final granted = await NotificationService.instance.requestPermission();
-    if (!context.mounted) return;
-    if (!granted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Notifikasi dinonaktifkan. Aktifkan di pengaturan sistem untuk menerima pengingat.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    final current = w.reminderMinutes;
-    if (current != null) {
-      final action = await showModalBottomSheet<String>(
-        context: context,
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const FaIcon(
-                  FontAwesomeIcons.clock,
-                  color: AppColors.textSecondary,
-                ),
-                title: const Text('Ubah waktu'),
-                onTap: () => Navigator.pop(context, 'change'),
-              ),
-              ListTile(
-                leading: const FaIcon(
-                  FontAwesomeIcons.bellSlash,
-                  color: AppColors.danger,
-                ),
-                title: const Text('Matikan pengingat'),
-                onTap: () => Navigator.pop(context, 'off'),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (action == null || !context.mounted) return;
-      if (action == 'off') {
-        await repo.setWorkoutReminder(w, null);
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Pengingat dimatikan')));
-        }
-        return;
-      }
-    }
-
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: current != null
-          ? TimeOfDay(hour: current ~/ 60, minute: current % 60)
-          : const TimeOfDay(hour: 7, minute: 0),
-    );
-    if (picked == null || !context.mounted) return;
-
-    final minutes = picked.hour * 60 + picked.minute;
-    await repo.setWorkoutReminder(w, minutes);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Pengingat diatur untuk ${formatTimeOfDay(minutes)}'),
-        ),
-      );
-    }
   }
 
   bool _sameDay(DateTime a, DateTime b) =>
@@ -380,52 +300,6 @@ class _DayChip extends StatelessWidget {
   static String _weekdayShort(DateTime d) {
     const labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     return labels[d.weekday - 1];
-  }
-}
-
-class _ReminderButton extends StatelessWidget {
-  final Workout workout;
-  final VoidCallback onTap;
-
-  const _ReminderButton({required this.workout, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final minutes = workout.reminderMinutes;
-    final hasReminder = minutes != null;
-    final color = hasReminder ? AppColors.greenDeep : AppColors.green;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
-        child: Row(
-          children: [
-            FaIcon(
-              hasReminder ? FontAwesomeIcons.solidBell : FontAwesomeIcons.bell,
-              size: 18,
-              color: color,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              hasReminder
-                  ? 'Pengingat ${formatTimeOfDay(minutes)}'
-                  : 'Atur pengingat',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
-            ),
-            const Spacer(),
-            if (hasReminder)
-              const FaIcon(
-                FontAwesomeIcons.chevronRight,
-                size: 18,
-                color: AppColors.greenDeep,
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
