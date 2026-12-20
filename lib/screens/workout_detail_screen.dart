@@ -5,9 +5,12 @@ import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
+import '../widgets/app_notification.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/exercise_illustration.dart';
 import '../widgets/progress_bar.dart';
+
+part 'workout_detail_widgets.dart';
 
 /// Large tracking screen for a single workout.
 ///
@@ -37,8 +40,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   void initState() {
     super.initState();
     final repo = AppScope.read(context);
-    _exercise =
-        repo.exerciseFor(_workout) ?? ExerciseLibraryFallback.of(_workout);
+    _exercise = repo.exerciseFor(_workout) ?? _workout.fallbackExercise;
     final log = repo.logFor(_workout.id, widget.day);
     _value = (log?.value ?? 0).clamp(0.0, _maxValue).toDouble();
     _completed = log?.completed ?? false;
@@ -121,28 +123,23 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     );
     if (!mounted) return;
     if (completed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.celebration, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
-              Expanded(child: Text('${_exercise.name} selesai')),
-            ],
-          ),
-        ),
+      AppNotification.show(
+        context,
+        '${_exercise.name} selesai',
+        type: AppNotificationType.success,
       );
       Navigator.of(context).pop();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Progres disimpan')),
+      AppNotification.show(
+        context,
+        'Progres disimpan',
+        type: AppNotificationType.success,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final pct = (_progress * 100).round();
     final metric = _workout.metric;
 
@@ -170,96 +167,9 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
             children: [
-              Center(
-                child: Container(
-                  width: 220,
-                  height: 220,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.surface, AppColors.greenSoft],
-                    ),
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(color: AppColors.cardBorder, width: 1.4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.green.withValues(alpha: 0.18),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: -36,
-                        right: -28,
-                        child: Container(
-                          width: 110,
-                          height: 110,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.green.withValues(alpha: 0.12),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        bottom: -42,
-                        left: -32,
-                        child: Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.teal.withValues(alpha: 0.10),
-                          ),
-                        ),
-                      ),
-                      Center(
-                        child: ExerciseIllustration(
-                          asset: _exercise.asset,
-                          size: 150,
-                          animate: _exercise.hasMovement,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              Center(child: _HeroCard(exercise: _exercise)),
               const SizedBox(height: 24),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.86),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.greenLight),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const FaIcon(
-                        FontAwesomeIcons.bullseye,
-                        size: 14,
-                        color: AppColors.greenDeep,
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        'Target: ${_workout.targetLabel}',
-                        style: textTheme.titleSmall?.copyWith(
-                          color: AppColors.greenDeep,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              Center(child: _TargetPill(targetLabel: _workout.targetLabel)),
               const SizedBox(height: 22),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -277,10 +187,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      style: textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
                       decoration: InputDecoration(
                         isDense: true,
                         filled: true,
@@ -318,7 +229,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               Center(
                 child: Text(
                   metric.unitLabel,
-                  style: textTheme.bodySmall?.copyWith(
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: AppColors.greenDeep,
                     fontWeight: FontWeight.w600,
                   ),
@@ -335,96 +246,20 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               Center(
                 child: Text(
                   '$pct% dari target',
-                  style: textTheme.titleSmall?.copyWith(
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: AppColors.greenDeep,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              if (_completed)
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.greenMist,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.greenLight),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FaIcon(
-                          FontAwesomeIcons.solidCircleCheck,
-                          size: 14,
-                          color: AppColors.greenDeep,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          'Selesai',
-                          style: TextStyle(
-                            color: AppColors.greenDeep,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              if (_completed) const _CompletedBadge(),
               const SizedBox(height: 32),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _save(completed: _completed),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.greenDeep,
-                        backgroundColor: AppColors.surface.withValues(
-                          alpha: 0.72,
-                        ),
-                        side: const BorderSide(
-                          color: AppColors.cardBorder,
-                          width: 1.4,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: const Text(
-                        'Simpan progres',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: (_completed || !_targetReached)
-                          ? null
-                          : () => _save(completed: true),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.greenDeep,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppColors.greenMist,
-                        disabledForegroundColor: AppColors.greenDeep,
-                        elevation: (_completed || !_targetReached) ? 0 : 2,
-                        shadowColor: AppColors.green.withValues(alpha: 0.4),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        _completed ? 'Selesai' : 'Tandai selesai',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
+              _ActionButtons(
+                completed: _completed,
+                targetReached: _targetReached,
+                onSaveProgress: () => _save(completed: _completed),
+                onComplete: () => _save(completed: true),
               ),
             ],
           ),
@@ -432,82 +267,4 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
       ),
     );
   }
-}
-
-class _StepButton extends StatelessWidget {
-  final FaIconData icon;
-  final VoidCallback? onTap;
-  final bool primary;
-
-  const _StepButton({
-    required this.icon,
-    required this.onTap,
-    this.primary = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 56,
-        height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: enabled
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: primary
-                      ? const [AppColors.green, AppColors.greenDeep]
-                      : const [AppColors.surface, AppColors.greenSoft],
-                )
-              : null,
-          color: enabled ? null : AppColors.surfaceAlt,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: !enabled
-                ? AppColors.border
-                : primary
-                ? AppColors.greenDeep
-                : AppColors.cardBorder,
-            width: 1.4,
-          ),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: AppColors.green.withValues(
-                      alpha: primary ? 0.30 : 0.14,
-                    ),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : null,
-        ),
-        child: FaIcon(
-          icon,
-          color: !enabled
-              ? AppColors.textMuted
-              : primary
-              ? Colors.white
-              : AppColors.greenDeep,
-          size: 24,
-        ),
-      ),
-    );
-  }
-}
-
-/// Fallback exercise used only if the referenced exercise is somehow missing.
-class ExerciseLibraryFallback {
-  static Exercise of(Workout workout) => Exercise(
-    id: workout.exerciseId,
-    name: 'Latihan',
-    metric: workout.metric,
-    defaultTarget: workout.target,
-    asset: 'custom',
-  );
 }

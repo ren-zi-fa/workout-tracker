@@ -55,6 +55,13 @@ const List<String> _monthsShort = [
 /// Used as a stable map key / comparison value.
 DateTime normalizeDay(DateTime d) => DateTime(d.year, d.month, d.day);
 
+/// Whether [a] and [b] fall on the same local day.
+bool sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Stable string key for a local day, e.g. "2026-12-19".
+String dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
+
 String weekdayName(DateTime d, {bool short = false}) =>
     (short ? _weekdaysShort : _weekdays)[d.weekday - 1];
 
@@ -66,7 +73,8 @@ String formatDateLong(DateTime d) =>
     '${weekdayName(d)}, ${monthName(d, short: true)} ${d.day}';
 
 /// e.g. "18 Dec 2026"
-String formatDayFull(DateTime d) => '${d.day} ${monthName(d, short: true)} ${d.year}';
+String formatDayFull(DateTime d) =>
+    '${d.day} ${monthName(d, short: true)} ${d.year}';
 
 /// Trim a trailing ".0" from a numeric value, e.g. 72.0 -> "72", 72.5 -> "72.5".
 String trimTrailingZero(double value) {

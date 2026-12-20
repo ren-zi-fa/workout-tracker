@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
 
+part 'contribution_heatmap_legend.dart';
+
 /// GitHub-style contribution heatmap showing the last [months] months.
 ///
 /// Each cell is one day. Activity level 0 = no activity (dark), higher levels
@@ -246,62 +248,6 @@ class ContributionHeatmap extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _WeekdayLabels extends StatelessWidget {
-  final double topOffset;
-
-  const _WeekdayLabels({required this.topOffset});
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w600);
-    const labels = {1: 'Sen', 3: 'Rab', 5: 'Jum'};
-    return SizedBox(
-      width: 26,
-      child: Column(
-        children: [
-          SizedBox(height: topOffset),
-          for (var r = 0; r < 7; r++)
-            SizedBox(
-              height: ContributionHeatmap._stride,
-              child: labels[r] == null
-                  ? const SizedBox.shrink()
-                  : Text(labels[r]!, style: style),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend();
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: AppColors.textMuted);
-    return Row(
-      children: [
-        Text('Kurang', style: style),
-        const SizedBox(width: 6),
-        for (final color in AppColors.heatLevels)
-          Container(
-            width: 12,
-            height: 12,
-            margin: const EdgeInsets.only(right: 3),
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-        const SizedBox(width: 6),
-        Text('Lebih', style: style),
-      ],
     );
   }
 }

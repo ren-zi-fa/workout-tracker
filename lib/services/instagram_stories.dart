@@ -10,18 +10,18 @@ import 'package:flutter/services.dart';
 class InstagramStories {
   InstagramStories._();
 
-  static const MethodChannel _channel =
-      MethodChannel('myworkout/instagram_stories');
+  static const MethodChannel _channel = MethodChannel(
+    'myworkout/instagram_stories',
+  );
 
   /// Opens the Instagram Stories composer with [imagePath] as the background
   /// image. Returns `true` when Instagram was launched, `false` otherwise
   /// (e.g. Instagram is not installed, or the platform is unsupported).
   static Future<bool> share(String imagePath) async {
     try {
-      final result = await _channel.invokeMethod<bool>(
-        'shareToStory',
-        {'imagePath': imagePath},
-      );
+      final result = await _channel.invokeMethod<bool>('shareToStory', {
+        'imagePath': imagePath,
+      });
       return result ?? false;
     } on PlatformException {
       return false;

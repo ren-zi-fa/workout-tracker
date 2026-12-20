@@ -53,6 +53,8 @@ void main() {
 
     expect(repository.workouts, isNotEmpty);
     expect(repository.workouts.every((w) => w.isDummy), isTrue);
+    expect(repository.logs, isNotEmpty);
+    expect(repository.logs.every((l) => l.isDummy), isTrue);
   });
 
   testWidgets('Production starts without dummy data', (_) async {

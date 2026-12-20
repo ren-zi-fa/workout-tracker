@@ -50,15 +50,15 @@ class SoundService extends ChangeNotifier {
   }
 
   Future<AudioPool> _pool(String path) => AudioPool.create(
-        source: AssetSource(path),
-        maxPlayers: 4,
-        // Mix SFX alongside the background music instead of requesting audio
-        // focus, otherwise playing an effect would permanently stop the music
-        // (Android sends AUDIOFOCUS_LOSS to the music player).
-        audioContext: AudioContextConfig(
-          focus: AudioContextConfigFocus.mixWithOthers,
-        ).build(),
-      );
+    source: AssetSource(path),
+    maxPlayers: 4,
+    // Mix SFX alongside the background music instead of requesting audio
+    // focus, otherwise playing an effect would permanently stop the music
+    // (Android sends AUDIOFOCUS_LOSS to the music player).
+    audioContext: AudioContextConfig(
+      focus: AudioContextConfigFocus.mixWithOthers,
+    ).build(),
+  );
 
   /// Enables or disables all sound effects and persists the preference.
   Future<void> setEnabled(bool value) async {

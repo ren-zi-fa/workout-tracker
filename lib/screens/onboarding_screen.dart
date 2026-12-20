@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
+import '../utils/validation.dart';
+import '../widgets/app_notification.dart';
 import '../widgets/app_scope.dart';
 
 /// First-launch onboarding: a short welcome and a form to capture basic
@@ -45,23 +47,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _finish() async {
     if (_saving) return;
+
+    // Validate the body fields up front: empty is allowed (skip), but an
+    // unparseable or out-of-range value must be rejected instead of silently
+    // dropped or stored as bad data.
+    final checks = [
+      parseBoundedNumber(
+        _weightController.text,
+        label: 'Berat badan',
+        min: minWeightKg,
+        max: maxWeightKg,
+      ),
+      parseBoundedNumber(
+        _heightController.text,
+        label: 'Tinggi badan',
+        min: minHeightCm,
+        max: maxHeightCm,
+      ),
+      parseBoundedNumber(
+        _waistController.text,
+        label: 'Lingkar pinggang',
+        min: minWaistCm,
+        max: maxWaistCm,
+      ),
+    ];
+    for (final c in checks) {
+      if (c.error != null) {
+        AppNotification.show(
+          context,
+          c.error!,
+          type: AppNotificationType.warning,
+        );
+        return;
+      }
+    }
+
     setState(() => _saving = true);
     SoundService.instance.select();
 
     final repo = AppScope.of(context);
     await repo.completeOnboarding(
       name: _nameController.text,
-      weight: _parseNumber(_weightController.text),
-      height: _parseNumber(_heightController.text),
-      waist: _parseNumber(_waistController.text),
+      weight: checks[0].value,
+      height: checks[1].value,
+      waist: checks[2].value,
     );
     // The app shell swaps in automatically once onboardingDone flips.
-  }
-
-  double? _parseNumber(String text) {
-    final value = double.tryParse(text.trim().replaceAll(',', '.'));
-    if (value == null || value <= 0) return null;
-    return value;
   }
 
   @override
@@ -75,10 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 controller: _controller,
                 physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (i) => setState(() => _page = i),
-                children: [
-                  _buildWelcome(context),
-                  _buildForm(context),
-                ],
+                children: [_buildWelcome(context), _buildForm(context)],
               ),
             ),
             _DotsIndicator(active: _page, count: 2),
@@ -139,10 +167,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: _finish,
-            child: const Text('Lewati'),
-          ),
+          TextButton(onPressed: _finish, child: const Text('Lewati')),
         ],
       ),
     );

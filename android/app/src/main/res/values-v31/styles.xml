@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+ (API 31+) system splash screen theme.
-         Controls the icon and background shown while the app is launching. -->
+         Plain background only (no icon), matching the Flutter loading screen
+         so the animated Saitama sprite takes over without a visual jump. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_splash</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>
+        <item name="android:windowSplashScreenBackground">#F8FAFC</item>
     </style>
 </resources>

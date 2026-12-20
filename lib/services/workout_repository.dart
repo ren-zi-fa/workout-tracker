@@ -8,8 +8,9 @@ import '../models/exercise.dart';
 import '../models/today_summary.dart';
 import '../models/workout.dart';
 import '../utils/formatters.dart';
-import 'notification_service.dart';
+import 'reminder_scheduler.dart';
 import 'storage_service.dart';
+import 'workout_statistics.dart';
 
 /// Single source of truth for all workout data.
 ///
@@ -28,6 +29,7 @@ class WorkoutRepository extends ChangeNotifier {
   double? get profileWeight => storage.profileWeight;
   double? get profileHeight => storage.profileHeight;
   double? get profileWaist => storage.profileWaist;
+  DateTime? get profileCreatedAt => storage.profileCreatedAt;
 
   /// Estimated size (bytes) of the app's locally persisted data.
   int get storageUsageBytes => storage.dataSizeBytes;
@@ -56,6 +58,7 @@ class WorkoutRepository extends ChangeNotifier {
     await DatabaseSeeder(storage).seedIfNeeded();
 
     _reload();
+    await _backfillProfileCreatedAt();
     notifyListeners();
   }
 
@@ -67,17 +70,19 @@ class WorkoutRepository extends ChangeNotifier {
     _customExercises
       ..clear()
       ..addAll(
-        storage.readJsonList(storage.exercisesKey).map(Exercise.fromJson),
+        _dedupeById(
+          storage.readJsonList(storage.exercisesKey).map(Exercise.fromJson),
+          (e) => e.id,
+        ),
       );
 
-    var workouts = storage
-        .readJsonList(storage.workoutsKey)
-        .map(Workout.fromJson)
-        .toList();
-    var logs = storage
-        .readJsonList(storage.logsKey)
-        .map(ActivityLog.fromJson)
-        .toList();
+    var workouts = _dedupeById(
+      storage.readJsonList(storage.workoutsKey).map(Workout.fromJson),
+      (w) => w.id,
+    ).toList();
+    var logs = _dedupeLogs(
+      storage.readJsonList(storage.logsKey).map(ActivityLog.fromJson),
+    );
 
     if (AppConfig.instance.isProduction) {
       workouts = workouts.where((w) => !w.isDummy).toList();
@@ -92,19 +97,56 @@ class WorkoutRepository extends ChangeNotifier {
       ..addAll(logs);
   }
 
-  Future<void> _save() async {
+  /// Keeps the first occurrence of each [id] (insertion order preserved).
+  static List<T> _dedupeById<T>(Iterable<T> items, String Function(T) id) {
+    final seen = <String>{};
+    final result = <T>[];
+    for (final item in items) {
+      if (seen.add(id(item))) result.add(item);
+    }
+    return result;
+  }
+
+  /// Removes duplicate logs (same id, or same workout+day), keeping the most
+  /// recently written one, so corrupted/merged backups can't double-count.
+  static List<ActivityLog> _dedupeLogs(Iterable<ActivityLog> logs) {
+    final byId = <String, ActivityLog>{};
+    for (final l in logs) {
+      byId[l.id] = l;
+    }
+    final byDay = <String, ActivityLog>{};
+    for (final l in byId.values) {
+      byDay['${l.workoutId}\u0000${dayKey(l.date)}'] = l;
+    }
+    return byDay.values.toList();
+  }
+
+  Future<void> _saveExercises() async {
     await storage.writeJsonList(
       storage.exercisesKey,
       _customExercises.map((e) => e.toJson()).toList(),
     );
+  }
+
+  Future<void> _saveWorkouts() async {
     await storage.writeJsonList(
       storage.workoutsKey,
       _workouts.map((w) => w.toJson()).toList(),
     );
+  }
+
+  Future<void> _saveLogs() async {
     await storage.writeJsonList(
       storage.logsKey,
       _logs.map((l) => l.toJson()).toList(),
     );
+  }
+
+  /// Persists every list (used by operations that touch more than one list).
+  Future<void> _save() async {
+    await _saveExercises();
+    await _saveWorkouts();
+    await _saveLogs();
   }
 
   // ---------------------------------------------------------------------------
@@ -139,7 +181,7 @@ class WorkoutRepository extends ChangeNotifier {
       isCustom: true,
     );
     _customExercises.add(exercise);
-    await _save();
+    await _saveExercises();
     notifyListeners();
     return exercise;
   }
@@ -156,7 +198,7 @@ class WorkoutRepository extends ChangeNotifier {
       name: name ?? current.name,
       metric: metric ?? current.metric,
     );
-    await _save();
+    await _saveExercises();
     notifyListeners();
   }
 
@@ -193,7 +235,7 @@ class WorkoutRepository extends ChangeNotifier {
       createdAt: DateTime.now(),
     );
     _workouts.add(workout);
-    await _save();
+    await _saveWorkouts();
     notifyListeners();
     return workout;
   }
@@ -215,7 +257,7 @@ class WorkoutRepository extends ChangeNotifier {
       clearSets: clearSets,
       date: date ?? workout.date,
     );
-    await _save();
+    await _saveWorkouts();
     await _syncReminders(_workouts[index]);
     notifyListeners();
   }
@@ -230,9 +272,22 @@ class WorkoutRepository extends ChangeNotifier {
     }
     _workouts.removeWhere((w) => w.id == id);
     _logs.removeWhere((l) => l.workoutId == id);
-    if (removed != null) await _cancelReminders(removed);
+    if (removed != null) {
+      await _cancelReminders(removed);
+      _removeOrphanedCustomExercise(removed.exerciseId);
+    }
     await _save();
     notifyListeners();
+  }
+
+  /// Removes a custom exercise that no longer has any scheduled workout, so
+  /// swipe-deleting a workout can't leave orphan rows behind in storage.
+  void _removeOrphanedCustomExercise(String exerciseId) {
+    final index = _customExercises.indexWhere((e) => e.id == exerciseId);
+    if (index == -1) return;
+    if (!_customExercises[index].isCustom) return;
+    if (_workouts.any((w) => w.exerciseId == exerciseId)) return;
+    _customExercises.removeAt(index);
   }
 
   List<Workout> workoutsForDay(DateTime day) =>
@@ -241,7 +296,7 @@ class WorkoutRepository extends ChangeNotifier {
   ActivityLog? logFor(String workoutId, DateTime day) {
     final key = normalizeDay(day);
     for (final l in _logs) {
-      if (l.workoutId == workoutId && _sameDay(l.date, key)) return l;
+      if (l.workoutId == workoutId && sameDay(l.date, key)) return l;
     }
     return null;
   }
@@ -259,38 +314,16 @@ class WorkoutRepository extends ChangeNotifier {
     _workouts[index] = reminderMinutes == null
         ? _workouts[index].copyWith(clearReminder: true)
         : _workouts[index].copyWith(reminderMinutes: reminderMinutes);
-    await _save();
+    await _saveWorkouts();
     await _syncReminders(_workouts[index]);
     notifyListeners();
   }
 
-  Future<void> _syncReminders(Workout workout) async {
-    await _cancelReminders(workout);
+  Future<void> _syncReminders(Workout workout) =>
+      ReminderScheduler.sync(workout, exerciseFor(workout)?.name);
 
-    final minutes = workout.reminderMinutes;
-    if (minutes == null) return;
-
-    final exercise = exerciseFor(workout);
-    final hour = minutes ~/ 60;
-    final minute = minutes % 60;
-    final title = 'Pengingat Latihan';
-    final body = '${exercise?.name ?? 'Latihan'} — saatnya bergerak!';
-
-    await NotificationService.instance.scheduleReminder(
-      id: _reminderId(workout.id),
-      title: title,
-      body: body,
-      date: workout.date,
-      hour: hour,
-      minute: minute,
-    );
-  }
-
-  Future<void> _cancelReminders(Workout workout) async {
-    await NotificationService.instance.cancel(_reminderId(workout.id));
-  }
-
-  static int _reminderId(String workoutId) => workoutId.hashCode & 0x0FFFFFFF;
+  Future<void> _cancelReminders(Workout workout) =>
+      ReminderScheduler.cancel(workout);
 
   // ---------------------------------------------------------------------------
   // Activity logs
@@ -302,7 +335,9 @@ class WorkoutRepository extends ChangeNotifier {
     double value, {
     required bool completed,
   }) async {
-    final exercise = exerciseFor(workout) ?? ExerciseLibrary.predefined.first;
+    // Fall back to a neutral placeholder that keeps the workout's own metric
+    // and identity instead of misattributing the log to an unrelated exercise.
+    final exercise = exerciseFor(workout) ?? workout.fallbackExercise;
     final key = normalizeDay(day);
     final target = workout.totalTarget;
     final clampedValue = target > 0
@@ -310,7 +345,7 @@ class WorkoutRepository extends ChangeNotifier {
         : value.clamp(0.0, double.infinity).toDouble();
 
     final existingIndex = _logs.indexWhere(
-      (l) => l.workoutId == workout.id && _sameDay(l.date, key),
+      (l) => l.workoutId == workout.id && sameDay(l.date, key),
     );
 
     final entry = ActivityLog(
@@ -332,7 +367,7 @@ class WorkoutRepository extends ChangeNotifier {
       _logs.add(entry);
     }
 
-    await _save();
+    await _saveLogs();
     notifyListeners();
   }
 
@@ -342,71 +377,24 @@ class WorkoutRepository extends ChangeNotifier {
 
   /// Builds a summary of the workouts scheduled for [day], used by the share
   /// feature to render a share card.
-  TodaySummary todaySummary(DateTime day) {
-    final items = <TodayWorkoutItem>[];
-    for (final w in workoutsForDay(day)) {
-      final exercise = exerciseFor(w);
-      if (exercise == null) continue;
-      final log = logFor(w.id, day);
-      final value = log?.value ?? 0;
-      items.add(
-        TodayWorkoutItem(
-          name: exercise.name,
-          asset: exercise.asset,
-          targetLabel: w.targetLabel,
-          valueLabel: w.metric.format(value),
-          completed: log?.completed ?? false,
-        ),
-      );
-    }
-    return TodaySummary(
-      date: normalizeDay(day),
-      profileName: profileName,
-      streak: currentStreak(),
-      items: items,
-    );
-  }
+  TodaySummary todaySummary(DateTime day) => WorkoutStatistics.todaySummary(
+    workouts: _workouts,
+    logs: _logs,
+    exercises: allExercises,
+    profileName: profileName,
+    day: day,
+  );
 
   /// Number of completed activities per day (for the contribution heatmap).
-  Map<DateTime, int> heatmapData() {
-    final map = <DateTime, int>{};
-    for (final l in _logs) {
-      if (!l.completed) continue;
-      final key = normalizeDay(l.date);
-      map[key] = (map[key] ?? 0) + 1;
-    }
-    return map;
-  }
+  Map<DateTime, int> heatmapData() => WorkoutStatistics.heatmapData(_logs);
 
-  double get totalDistanceKm {
-    var sum = 0.0;
-    for (final l in _logs) {
-      if (l.metric == WorkoutMetric.kilometers) sum += l.value;
-    }
-    return double.parse(sum.toStringAsFixed(1));
-  }
+  double get totalDistanceKm => WorkoutStatistics.totalDistanceKm(_logs);
 
   int get loggedCount => _logs.length;
 
-  int get completedCount => _logs.where((l) => l.completed).length;
+  int get completedCount => WorkoutStatistics.completedCount(_logs);
 
-  int currentStreak() {
-    final done = <String>{};
-    for (final l in _logs) {
-      if (l.completed) done.add(_dayKey(l.date));
-    }
-    var day = normalizeDay(DateTime.now());
-    if (!done.contains(_dayKey(day))) {
-      day = day.subtract(const Duration(days: 1));
-      if (!done.contains(_dayKey(day))) return 0;
-    }
-    var streak = 0;
-    while (done.contains(_dayKey(day))) {
-      streak++;
-      day = day.subtract(const Duration(days: 1));
-    }
-    return streak;
-  }
+  int currentStreak() => WorkoutStatistics.currentStreak(_logs, DateTime.now());
 
   // ---------------------------------------------------------------------------
   // Profile / reset
@@ -467,12 +455,25 @@ class WorkoutRepository extends ChangeNotifier {
     for (final w in _workouts) {
       await _cancelReminders(w);
     }
+
+    // Preserve non-workout preferences (music/sound) so "delete all data"
+    // only clears the user's workout & profile data, not their app settings.
+    final musicEnabled = storage.musicEnabled;
+    final soundEffectsEnabled = storage.soundEffectsEnabled;
+    final musicVolume = storage.musicVolume;
+    final sfxVolume = storage.sfxVolume;
+
     _customExercises.clear();
     _workouts.clear();
     _logs.clear();
     await storage.clear();
     await storage.init();
+    await storage.setMusicEnabled(musicEnabled);
+    await storage.setSoundEffectsEnabled(soundEffectsEnabled);
+    await storage.setMusicVolume(musicVolume);
+    await storage.setSfxVolume(sfxVolume);
     await storage.markOnboardingDone();
+    await storage.setProfileCreatedAt(DateTime.now());
 
     // Mark dummy data as already seeded WITHOUT re-seeding it, so a reset
     // leaves a clean slate and never resurrects items the user deleted.
@@ -481,8 +482,16 @@ class WorkoutRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
-  static String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
+  /// Backfills the profile creation date once, using the earliest workout's
+  /// [Workout.createdAt] as a best-effort proxy for existing users.
+  Future<void> _backfillProfileCreatedAt() async {
+    if (storage.profileCreatedAt != null) return;
+    DateTime? earliest;
+    for (final w in _workouts) {
+      if (earliest == null || w.createdAt.isBefore(earliest)) {
+        earliest = w.createdAt;
+      }
+    }
+    await storage.setProfileCreatedAt(earliest ?? DateTime.now());
+  }
 }

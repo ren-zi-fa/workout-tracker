@@ -1,16 +1,24 @@
 # Changelog
 
+## [2.2.0] - 2026-12-20
+
+### Features
+- Add an animated Saitama loading screen (sprite sheet) shown while the app initializes
+- Replace the native splash-screen icon with a plain background so the loading screen takes over seamlessly
+
+### Code Improvements
+- Refactor screens and services into smaller, reusable components (validation, workout statistics, reminder scheduler, backup export, notifications, dialogs, and per-screen widgets)
+- Remove unused image assets (legacy app icons and native splash images)
+
 ## [2.1.0] - 2026-12-20
 
 ### Features
+- Add workout sharing and green card UI
 
-- add workout sharing and green card UI
-## [2.0.0] - 2026-12-19
+## [2.0.0] - 2026-12-20
 
 ### Breaking Changes
-
-- major redesign — modern color palette and workout reminders
-## [2.0.0] - 2026-12-20
+- Major redesign — modern color palette and workout reminders
 
 ### Features
 - Redesign color palette to a modern fitness identity (emerald, navy, orange) through centralized ThemeData & ColorScheme

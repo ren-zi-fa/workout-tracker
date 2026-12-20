@@ -72,11 +72,50 @@ void main() {
   test('decodeBackup rejects a foreign payload', () async {
     final bytes = await BackupService.instance.buildBackup();
     // A non-MyWorkout JSON body must be rejected.
-    final foreign = Uint8List.fromList(utf8.encode(jsonEncode({'app': 'other'})));
+    final foreign = Uint8List.fromList(
+      utf8.encode(jsonEncode({'app': 'other'})),
+    );
     expect(
       () => BackupService.instance.decodeBackup(foreign),
       throwsA(isA<FormatException>()),
     );
     expect(bytes, isNotEmpty);
+  });
+
+  test(
+    'importEntries rejects malformed entries without writing anything',
+    () async {
+      final storage = StorageService.instance;
+      await storage.init();
+      await storage.setString('keep', 'safe');
+
+      await expectLater(
+        storage.importEntries([
+          {'key': 'bad', 'type': 'int', 'value': 'not-a-number'},
+        ]),
+        throwsA(isA<FormatException>()),
+      );
+
+      // The existing data must remain untouched.
+      expect(storage.getString('keep'), 'safe');
+    },
+  );
+
+  test('replaceAll validates before clearing existing data', () async {
+    final storage = StorageService.instance;
+    await storage.init();
+    await storage.setString('keep', 'safe');
+
+    await expectLater(
+      storage.replaceAll([
+        {'key': 'new', 'type': 'string', 'value': 'ok'},
+        {'key': 'bad', 'type': 'int', 'value': 'not-a-number'},
+      ]),
+      throwsA(isA<FormatException>()),
+    );
+
+    // Nothing may be cleared or partially written when validation fails.
+    expect(storage.getString('keep'), 'safe');
+    expect(storage.getString('new'), isNull);
   });
 }

@@ -26,7 +26,11 @@ class EnvironmentBanner extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const FaIcon(FontAwesomeIcons.flask, size: 14, color: Colors.white),
+              const FaIcon(
+                FontAwesomeIcons.flask,
+                size: 14,
+                color: Colors.white,
+              ),
               const SizedBox(width: 6),
               Text(
                 '${config.name.toUpperCase()} · data dummy',

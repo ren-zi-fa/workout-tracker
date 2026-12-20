@@ -82,7 +82,7 @@ class ExerciseLibrary {
       asset: 'lunges',
       hasMovement: true,
     ),
-   
+
     Exercise(
       id: 'deadhang',
       name: 'Dead Hang',

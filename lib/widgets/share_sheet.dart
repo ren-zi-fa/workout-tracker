@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models/today_summary.dart';
 import '../services/share_service.dart';
 import '../theme/app_colors.dart';
+import 'app_notification.dart';
 import 'share_card.dart';
+import 'share_target_button.dart';
 
 /// Bottom sheet that previews the share card and lets the user send it to
 /// Instagram Stories, WhatsApp, the gallery, or any other app.
@@ -153,7 +155,7 @@ class _ShareSheetState extends State<ShareSheet> {
                 ),
               ),
               const SizedBox(height: 18),
-              _ShareTargetButton(
+              ShareTargetButton(
                 label: 'Instagram Stories',
                 icon: FontAwesomeIcons.solidCamera,
                 gradient: const LinearGradient(
@@ -171,7 +173,7 @@ class _ShareSheetState extends State<ShareSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: _ShareTargetButton(
+                    child: ShareTargetButton(
                       label: 'WhatsApp',
                       icon: FontAwesomeIcons.whatsapp,
                       color: const Color(0xFF25D366),
@@ -180,7 +182,7 @@ class _ShareSheetState extends State<ShareSheet> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: _ShareTargetButton(
+                    child: ShareTargetButton(
                       label: 'Galeri',
                       icon: FontAwesomeIcons.download,
                       gradient: const LinearGradient(
@@ -194,7 +196,7 @@ class _ShareSheetState extends State<ShareSheet> {
                 ],
               ),
               const SizedBox(height: 10),
-              _ShareTargetButton(
+              ShareTargetButton(
                 label: 'Bagikan ke aplikasi lain…',
                 icon: FontAwesomeIcons.shareNodes,
                 gradient: const LinearGradient(
@@ -213,8 +215,8 @@ class _ShareSheetState extends State<ShareSheet> {
 
   Future<void> _run(_ShareTarget target) async {
     setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
     try {
       final bytes = await ShareService.instance.capturePng(_boundaryKey);
       switch (target) {
@@ -227,116 +229,32 @@ class _ShareSheetState extends State<ShareSheet> {
           await ShareService.instance.shareGeneric(bytes, _caption);
         case _ShareTarget.gallery:
           await ShareService.instance.saveToGallery(bytes);
-          messenger.showSnackBar(
-            const SnackBar(content: Text('Tersimpan ke galeri 📸')),
-          );
+          if (overlay != null) {
+            AppNotification.showOverlay(
+              overlay,
+              'Tersimpan ke galeri 📸',
+              type: AppNotificationType.success,
+            );
+          }
       }
     } on ShareUnavailableException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      if (overlay != null) {
+        AppNotification.showOverlay(
+          overlay,
+          e.message,
+          type: AppNotificationType.error,
+        );
+      }
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Gagal membagikan latihan.')),
-      );
+      if (overlay != null) {
+        AppNotification.showOverlay(
+          overlay,
+          'Gagal membagikan latihan.',
+          type: AppNotificationType.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-}
-
-class _ShareTargetButton extends StatelessWidget {
-  final String label;
-  final FaIconData icon;
-  final Color? color;
-  final Gradient? gradient;
-  final VoidCallback? onTap;
-
-  const _ShareTargetButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.color,
-    this.gradient,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: onTap == null ? 0.55 : 1,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.surface, AppColors.greenSoft],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.greenLight, width: 1.1),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.green.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _Badge(icon: icon, color: color, gradient: gradient),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  final FaIconData icon;
-  final Color? color;
-  final Gradient? gradient;
-
-  const _Badge({required this.icon, this.color, this.gradient});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 32,
-      height: 32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        gradient: gradient,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: FaIcon(icon, size: 15, color: Colors.white),
-    );
   }
 }

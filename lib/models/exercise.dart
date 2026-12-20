@@ -6,31 +6,31 @@ enum WorkoutMetric {
 
   /// Short unit label, e.g. "rep", "dtk", "km".
   String get unitLabel => switch (this) {
-        WorkoutMetric.reps => 'rep',
-        WorkoutMetric.seconds => 'dtk',
-        WorkoutMetric.kilometers => 'km',
-      };
+    WorkoutMetric.reps => 'rep',
+    WorkoutMetric.seconds => 'dtk',
+    WorkoutMetric.kilometers => 'km',
+  };
 
   /// Increment used by the +/- stepper.
   double get step => switch (this) {
-        WorkoutMetric.reps => 1,
-        WorkoutMetric.seconds => 15,
-        WorkoutMetric.kilometers => 0.5,
-      };
+    WorkoutMetric.reps => 1,
+    WorkoutMetric.seconds => 15,
+    WorkoutMetric.kilometers => 0.5,
+  };
 
   /// Format a value with its unit, e.g. "30 rep", "1 mnt 30 dtk", "5.0 km".
   String format(double value) => switch (this) {
-        WorkoutMetric.reps => '${value.round()} rep',
-        WorkoutMetric.seconds => _formatSeconds(value),
-        WorkoutMetric.kilometers => '${value.toStringAsFixed(1)} km',
-      };
+    WorkoutMetric.reps => '${value.round()} rep',
+    WorkoutMetric.seconds => _formatSeconds(value),
+    WorkoutMetric.kilometers => '${value.toStringAsFixed(1)} km',
+  };
 
   /// Format the raw number without a unit (used inside text fields).
   String formatValue(double value) => switch (this) {
-        WorkoutMetric.reps => '${value.round()}',
-        WorkoutMetric.seconds => '${value.round()}',
-        WorkoutMetric.kilometers => value.toStringAsFixed(1),
-      };
+    WorkoutMetric.reps => '${value.round()}',
+    WorkoutMetric.seconds => '${value.round()}',
+    WorkoutMetric.kilometers => value.toStringAsFixed(1),
+  };
 
   static String _formatSeconds(double value) {
     final total = value.round();
@@ -103,24 +103,24 @@ class Exercise {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'metric': metric.key,
-        'defaultTarget': defaultTarget,
-        'defaultSets': defaultSets,
-        'asset': asset,
-        'hasMovement': hasMovement,
-        'isCustom': isCustom,
-      };
+    'id': id,
+    'name': name,
+    'metric': metric.key,
+    'defaultTarget': defaultTarget,
+    'defaultSets': defaultSets,
+    'asset': asset,
+    'hasMovement': hasMovement,
+    'isCustom': isCustom,
+  };
 
   factory Exercise.fromJson(Map<String, dynamic> json) => Exercise(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        metric: WorkoutMetric.fromKey(json['metric'] as String?),
-        defaultTarget: (json['defaultTarget'] as num?)?.toDouble() ?? 0,
-        defaultSets: json['defaultSets'] as int?,
-        asset: json['asset'] as String? ?? 'custom',
-        hasMovement: json['hasMovement'] as bool? ?? false,
-        isCustom: json['isCustom'] as bool? ?? true,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    metric: WorkoutMetric.fromKey(json['metric'] as String?),
+    defaultTarget: (json['defaultTarget'] as num?)?.toDouble() ?? 0,
+    defaultSets: json['defaultSets'] as int?,
+    asset: json['asset'] as String? ?? 'custom',
+    hasMovement: json['hasMovement'] as bool? ?? false,
+    isCustom: json['isCustom'] as bool? ?? true,
+  );
 }

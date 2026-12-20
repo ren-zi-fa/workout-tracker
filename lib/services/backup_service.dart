@@ -8,10 +8,7 @@ import 'storage_service.dart';
 
 /// A single decoded backup document ready to be applied to storage.
 class BackupDocument {
-  const BackupDocument({
-    required this.entries,
-    this.exportedAt,
-  });
+  const BackupDocument({required this.entries, this.exportedAt});
 
   /// Typed key/value entries restored via [StorageService.importEntries].
   final List<Map<String, dynamic>> entries;
@@ -117,9 +114,7 @@ class BackupService {
     try {
       decoded = jsonDecode(text);
     } catch (_) {
-      throw const FormatException(
-        'File bukan cadangan MyWorkout yang valid.',
-      );
+      throw const FormatException('File bukan cadangan MyWorkout yang valid.');
     }
 
     if (decoded is! Map<String, dynamic>) {
@@ -128,9 +123,7 @@ class BackupService {
 
     final app = decoded['app'];
     if (app != _appId) {
-      throw const FormatException(
-        'File ini bukan cadangan data MyWorkout.',
-      );
+      throw const FormatException('File ini bukan cadangan data MyWorkout.');
     }
 
     final entriesRaw = decoded['entries'];
@@ -146,7 +139,9 @@ class BackupService {
       throw const FormatException('Data cadangan kosong.');
     }
 
-    final exportedAt = DateTime.tryParse(decoded['exportedAt'] as String? ?? '');
+    final exportedAt = DateTime.tryParse(
+      decoded['exportedAt'] as String? ?? '',
+    );
 
     return BackupDocument(entries: entries, exportedAt: exportedAt);
   }
