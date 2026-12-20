@@ -43,8 +43,18 @@ class Workout {
   /// The total target amount (sets × reps per set for reps exercises).
   double get totalTarget =>
       metric == WorkoutMetric.reps && sets != null && sets! > 1
-          ? sets! * target
-          : target;
+      ? sets! * target
+      : target;
+
+  /// A neutral placeholder exercise used only when the referenced exercise is
+  /// somehow missing, so tracking and logging never misattribute the workout.
+  Exercise get fallbackExercise => Exercise(
+    id: exerciseId,
+    name: 'Latihan',
+    metric: metric,
+    defaultTarget: target,
+    asset: 'custom',
+  );
 
   /// Human-readable target, e.g. "3 × 10 rep", "90 dtk", "5.0 km".
   String get targetLabel {
@@ -72,36 +82,38 @@ class Workout {
       target: target ?? this.target,
       sets: clearSets ? null : (sets ?? this.sets),
       date: date ?? this.date,
-      reminderMinutes:
-          clearReminder ? null : (reminderMinutes ?? this.reminderMinutes),
+      reminderMinutes: clearReminder
+          ? null
+          : (reminderMinutes ?? this.reminderMinutes),
       isDummy: isDummy ?? this.isDummy,
       createdAt: createdAt,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'exerciseId': exerciseId,
-        'metric': metric.key,
-        'target': target,
-        'sets': sets,
-        'date': date.toIso8601String(),
-        'reminderMinutes': reminderMinutes,
-        'isDummy': isDummy,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'exerciseId': exerciseId,
+    'metric': metric.key,
+    'target': target,
+    'sets': sets,
+    'date': date.toIso8601String(),
+    'reminderMinutes': reminderMinutes,
+    'isDummy': isDummy,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory Workout.fromJson(Map<String, dynamic> json) => Workout(
-        id: json['id'] as String,
-        exerciseId: json['exerciseId'] as String,
-        metric: WorkoutMetric.fromKey(json['metric'] as String?),
-        target: (json['target'] as num?)?.toDouble() ?? 0,
-        sets: json['sets'] as int?,
-        date: DateTime.tryParse(json['date'] as String? ?? '') ??
-            DateTime.now().add(const Duration(days: 1)),
-        reminderMinutes: json['reminderMinutes'] as int?,
-        isDummy: json['isDummy'] as bool? ?? false,
-        createdAt:
-            DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
-      );
+    id: json['id'] as String,
+    exerciseId: json['exerciseId'] as String,
+    metric: WorkoutMetric.fromKey(json['metric'] as String?),
+    target: (json['target'] as num?)?.toDouble() ?? 0,
+    sets: json['sets'] as int?,
+    date:
+        DateTime.tryParse(json['date'] as String? ?? '') ??
+        DateTime.now().add(const Duration(days: 1)),
+    reminderMinutes: json['reminderMinutes'] as int?,
+    isDummy: json['isDummy'] as bool? ?? false,
+    createdAt:
+        DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+  );
 }

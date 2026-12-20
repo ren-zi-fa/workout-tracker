@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
-
-    <!-- App icon shown while the app is launching -->
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/launch_image" />
-    </item>
-</layer-list>
+<!-- Solid launch background (no app icon). Matches the Flutter loading screen
+     background (AppColors.background = #F8FAFC) so the hand-off to the
+     animated Saitama sprite is seamless. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#F8FAFC" />
+</shape>

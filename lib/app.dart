@@ -110,8 +110,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _openAdd() {
     SoundService.instance.tap();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AddWorkoutScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const AddWorkoutScreen()));
   }
 }

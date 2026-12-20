@@ -5,6 +5,7 @@ import '../services/notification_service.dart';
 import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import 'app_notification.dart';
 import 'app_scope.dart';
 
 /// Opens the full reminder flow for [workout]: request permission, offer
@@ -17,12 +18,10 @@ Future<void> showWorkoutReminder(BuildContext context, Workout workout) async {
   final granted = await NotificationService.instance.requestPermission();
   if (!context.mounted) return;
   if (!granted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Notifikasi dinonaktifkan. Aktifkan di pengaturan sistem untuk menerima pengingat.',
-        ),
-      ),
+    AppNotification.show(
+      context,
+      'Notifikasi dinonaktifkan. Aktifkan di pengaturan sistem untuk menerima pengingat.',
+      type: AppNotificationType.warning,
     );
     return;
   }
@@ -40,7 +39,10 @@ Future<void> showWorkoutReminder(BuildContext context, Workout workout) async {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.schedule, color: AppColors.textSecondary),
+              leading: const Icon(
+                Icons.schedule,
+                color: AppColors.textSecondary,
+              ),
               title: const Text('Ubah waktu'),
               onTap: () => Navigator.pop(context, 'change'),
             ),
@@ -57,9 +59,7 @@ Future<void> showWorkoutReminder(BuildContext context, Workout workout) async {
     if (action == 'off') {
       await repo.setWorkoutReminder(workout, null);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Pengingat dimatikan')),
-        );
+        AppNotification.show(context, 'Pengingat dimatikan');
       }
       return;
     }
@@ -70,10 +70,10 @@ Future<void> showWorkoutReminder(BuildContext context, Workout workout) async {
 
   await repo.setWorkoutReminder(workout, minutes);
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Pengingat diatur untuk ${formatTimeOfDay(minutes)}'),
-      ),
+    AppNotification.show(
+      context,
+      'Pengingat diatur untuk ${formatTimeOfDay(minutes)}',
+      type: AppNotificationType.success,
     );
   }
 }
@@ -109,12 +109,15 @@ Future<int?> _pickValidTime(
     );
 
     if (!scheduled.isAfter(now)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Waktu sudah berlalu. Pilih waktu yang akan datang.'),
-        ),
+      AppNotification.show(
+        context,
+        'Waktu sudah berlalu. Pilih waktu yang akan datang.',
+        type: AppNotificationType.warning,
       );
       initial = picked;
+      // Let the banner be seen before the picker re-opens.
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!context.mounted) return null;
       continue;
     }
 
@@ -152,10 +155,8 @@ class ReminderButton extends StatelessWidget {
               minutes == null
                   ? 'Atur pengingat'
                   : 'Pengingat ${formatTimeOfDay(minutes)}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: color, fontWeight: FontWeight.w600),
             ),
             const Spacer(),
             if (hasReminder)

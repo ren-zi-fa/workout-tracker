@@ -10,28 +10,29 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData get light {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
-      primaryContainer: AppColors.primary.withValues(alpha: 0.14),
-      onPrimaryContainer: AppColors.primary,
-      secondary: AppColors.secondary,
-      onSecondary: AppColors.onSecondary,
-      secondaryContainer: AppColors.surfaceAlt,
-      onSecondaryContainer: AppColors.textPrimary,
-      tertiary: AppColors.accent,
-      onTertiary: Colors.white,
-      error: AppColors.error,
-      onError: Colors.white,
-      surface: AppColors.surface,
-      onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
-      outline: AppColors.border,
-      outlineVariant: AppColors.border,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.primary.withValues(alpha: 0.14),
+          onPrimaryContainer: AppColors.primary,
+          secondary: AppColors.secondary,
+          onSecondary: AppColors.onSecondary,
+          secondaryContainer: AppColors.surfaceAlt,
+          onSecondaryContainer: AppColors.textPrimary,
+          tertiary: AppColors.accent,
+          onTertiary: Colors.white,
+          error: AppColors.error,
+          onError: Colors.white,
+          surface: AppColors.surface,
+          onSurface: AppColors.textPrimary,
+          onSurfaceVariant: AppColors.textSecondary,
+          outline: AppColors.border,
+          outlineVariant: AppColors.border,
+        );
 
     return ThemeData(
       useMaterial3: true,

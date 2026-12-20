@@ -47,33 +47,34 @@ class ActivityLog {
   });
 
   /// Progress as a 0..1 fraction.
-  double get progress => target <= 0 ? 0 : (value / target).clamp(0.0, 1.0).toDouble();
+  double get progress =>
+      target <= 0 ? 0 : (value / target).clamp(0.0, 1.0).toDouble();
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'workoutId': workoutId,
-        'exerciseId': exerciseId,
-        'name': name,
-        'metric': metric.key,
-        'target': target,
-        'sets': sets,
-        'value': value,
-        'completed': completed,
-        'isDummy': isDummy,
-        'date': date.toIso8601String(),
-      };
+    'id': id,
+    'workoutId': workoutId,
+    'exerciseId': exerciseId,
+    'name': name,
+    'metric': metric.key,
+    'target': target,
+    'sets': sets,
+    'value': value,
+    'completed': completed,
+    'isDummy': isDummy,
+    'date': date.toIso8601String(),
+  };
 
   factory ActivityLog.fromJson(Map<String, dynamic> json) => ActivityLog(
-        id: json['id'] as String,
-        workoutId: json['workoutId'] as String? ?? '',
-        exerciseId: json['exerciseId'] as String? ?? '',
-        name: json['name'] as String? ?? 'Latihan',
-        metric: WorkoutMetric.fromKey(json['metric'] as String?),
-        target: (json['target'] as num?)?.toDouble() ?? 0,
-        sets: json['sets'] as int?,
-        value: (json['value'] as num?)?.toDouble() ?? 0,
-        completed: json['completed'] as bool? ?? false,
-        isDummy: json['isDummy'] as bool? ?? false,
-        date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
-      );
+    id: json['id'] as String,
+    workoutId: json['workoutId'] as String? ?? '',
+    exerciseId: json['exerciseId'] as String? ?? '',
+    name: json['name'] as String? ?? 'Latihan',
+    metric: WorkoutMetric.fromKey(json['metric'] as String?),
+    target: (json['target'] as num?)?.toDouble() ?? 0,
+    sets: json['sets'] as int?,
+    value: (json['value'] as num?)?.toDouble() ?? 0,
+    completed: json['completed'] as bool? ?? false,
+    isDummy: json['isDummy'] as bool? ?? false,
+    date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
+  );
 }

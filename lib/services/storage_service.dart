@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+part 'storage_service_backup.dart';
+
 /// Thin JSON-over-SharedPreferences persistence layer.
 class StorageService {
   StorageService._();
@@ -21,6 +23,7 @@ class StorageService {
   static const _soundKey = 'reptrack.sound.enabled.v1';
   static const _musicVolumeKey = 'reptrack.music.volume.v1';
   static const _soundVolumeKey = 'reptrack.sound.volume.v1';
+  static const _createdAtKey = 'reptrack.profile.created.v1';
 
   SharedPreferences? _prefs;
 
@@ -29,14 +32,29 @@ class StorageService {
   }
 
   List<Map<String, dynamic>> readJsonList(String key) {
-    final raw = _prefs?.getString(key);
+    final prefs = _prefs;
+    if (prefs == null) return const [];
+    final raw = prefs.getString(key);
     if (raw == null || raw.isEmpty) return const [];
-    final decoded = jsonDecode(raw);
-    if (decoded is! List) return const [];
-    return decoded.map((e) => (e as Map).cast<String, dynamic>()).toList();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => e.cast<String, dynamic>())
+          .toList();
+    } catch (_) {
+      // A single corrupt key must never make the app unopenable: keep the raw
+      // payload for diagnosis and start with an empty list for this key.
+      prefs.setString('$key.corrupt', raw);
+      return const [];
+    }
   }
 
-  Future<void> writeJsonList(String key, List<Map<String, dynamic>> items) async {
+  Future<void> writeJsonList(
+    String key,
+    List<Map<String, dynamic>> items,
+  ) async {
     await _prefs?.setString(key, jsonEncode(items));
   }
 
@@ -44,7 +62,8 @@ class StorageService {
   String get exercisesKey => _exercisesKey;
   String get logsKey => _logsKey;
 
-  bool getBool(String key, [bool fallback = false]) => _prefs?.getBool(key) ?? fallback;
+  bool getBool(String key, [bool fallback = false]) =>
+      _prefs?.getBool(key) ?? fallback;
 
   Future<void> setBool(String key, bool value) async {
     await _prefs?.setBool(key, value);
@@ -73,6 +92,15 @@ class StorageService {
   double? get profileHeight => _prefs?.getDouble(_heightKey);
 
   double? get profileWaist => _prefs?.getDouble(_waistKey);
+
+  /// When the user first started using the app (backfilled once on first load).
+  DateTime? get profileCreatedAt {
+    final raw = _prefs?.getString(_createdAtKey);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  Future<void> setProfileCreatedAt(DateTime value) =>
+      setString(_createdAtKey, value.toIso8601String());
 
   Future<void> setProfileBody({
     double? weight,
@@ -125,92 +153,34 @@ class StorageService {
   // ---------------------------------------------------------------------------
 
   /// Exports every persisted key/value as a typed, JSON-safe list of entries.
-  ///
-  /// Each entry records the original value type so [importEntries] can restore
-  /// it losslessly (SharedPreferences is type-agnostic at the raw API level,
-  /// so an explicit tag is required to distinguish int/double/bool/string).
   List<Map<String, dynamic>> exportAll() {
     final prefs = _prefs;
     if (prefs == null) return const [];
-    final entries = <Map<String, dynamic>>[];
-    for (final key in prefs.getKeys()) {
-      entries.add(_encodeEntry(key, prefs.get(key)));
-    }
-    return entries;
-  }
-
-  Map<String, dynamic> _encodeEntry(String key, Object? value) {
-    if (value is String) return {'key': key, 'type': 'string', 'value': value};
-    if (value is int) return {'key': key, 'type': 'int', 'value': value};
-    if (value is double) return {'key': key, 'type': 'double', 'value': value};
-    if (value is bool) return {'key': key, 'type': 'bool', 'value': value};
-    if (value is List<String>) {
-      return {'key': key, 'type': 'stringList', 'value': value};
-    }
-    // Unknown type — fall back to a best-effort string representation.
-    return {'key': key, 'type': 'string', 'value': value.toString()};
+    return exportPrefsEntries(prefs);
   }
 
   /// Writes the given typed entries (as produced by [exportAll]) into storage.
+  ///
+  /// Every entry is validated up front so the write is all-or-nothing: a
+  /// malformed entry causes a [FormatException] before any value is written.
   Future<void> importEntries(List<Map<String, dynamic>> entries) async {
     final prefs = _prefs;
     if (prefs == null) return;
-    for (final entry in entries) {
-      final key = entry['key'];
-      if (key is! String) continue;
-      final value = entry['value'];
-      switch (entry['type']) {
-        case 'int':
-          await prefs.setInt(key, (value as num).toInt());
-          break;
-        case 'double':
-          await prefs.setDouble(key, (value as num).toDouble());
-          break;
-        case 'bool':
-          await prefs.setBool(key, value as bool);
-          break;
-        case 'stringList':
-          await prefs.setStringList(key, (value as List).cast<String>());
-          break;
-        default:
-          await prefs.setString(key, value.toString());
-          break;
-      }
-    }
+    await importEntriesInto(prefs, entries);
   }
 
-  /// Replaces the entire persisted state with [entries] (clear then write).
+  /// Replaces the entire persisted state with [entries] (validate, then clear,
+  /// then write), so a corrupt backup never wipes existing data.
   Future<void> replaceAll(List<Map<String, dynamic>> entries) async {
-    await _prefs?.clear();
-    await importEntries(entries);
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await replaceAllIn(prefs, entries);
   }
 
   /// Estimated size (in bytes) of all data currently persisted by the app.
-  ///
-  /// Walks every key in SharedPreferences and sums the UTF-8 byte length of
-  /// string values plus fixed sizes for primitives, so it reflects the actual
-  /// app data footprint without needing platform file access.
   int get dataSizeBytes {
     final prefs = _prefs;
     if (prefs == null) return 0;
-    var bytes = 0;
-    for (final key in prefs.getKeys()) {
-      final value = prefs.get(key);
-      if (value == null) continue;
-      if (value is String) {
-        bytes += utf8.encode(value).length;
-      } else if (value is int) {
-        bytes += 8;
-      } else if (value is double) {
-        bytes += 8;
-      } else if (value is bool) {
-        bytes += 1;
-      } else if (value is List<String>) {
-        for (final item in value) {
-          bytes += utf8.encode(item).length;
-        }
-      }
-    }
-    return bytes;
+    return estimateDataSizeBytes(prefs);
   }
 }

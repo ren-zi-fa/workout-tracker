@@ -85,19 +85,21 @@ class DummyData {
     final today = normalizeDay(_now);
     for (final w in workouts) {
       if (!w.onDay(today)) continue;
-      logs.add(ActivityLog(
-        id: 'dummy_log_today_${w.id}',
-        workoutId: w.id,
-        exerciseId: w.exerciseId,
-        name: _nameFor(w.exerciseId),
-        metric: w.metric,
-        target: w.target,
-        sets: w.sets,
-        value: _round(w.metric, w.totalTarget * 0.5),
-        completed: false,
-        date: today,
-        isDummy: true,
-      ));
+      logs.add(
+        ActivityLog(
+          id: 'dummy_log_today_${w.id}',
+          workoutId: w.id,
+          exerciseId: w.exerciseId,
+          name: _nameFor(w.exerciseId),
+          metric: w.metric,
+          target: w.target,
+          sets: w.sets,
+          value: _round(w.metric, w.totalTarget * 0.5),
+          completed: false,
+          date: today,
+          isDummy: true,
+        ),
+      );
     }
 
     return logs;
