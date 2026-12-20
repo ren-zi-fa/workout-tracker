@@ -3,6 +3,11 @@
 ## [2.2.0] - 2026-12-20
 
 ### Features
+
+- add animated loading screen and refactor codebase into components
+## [2.2.0] - 2026-12-20
+
+### Features
 - Add an animated Saitama loading screen (sprite sheet) shown while the app initializes
 - Replace the native splash-screen icon with a plain background so the loading screen takes over seamlessly
 
