@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.0] - 2026-12-20
+
+### Features
+
+- add workout sharing and green card UI
 ## [2.0.0] - 2026-12-19
 
 ### Breaking Changes
