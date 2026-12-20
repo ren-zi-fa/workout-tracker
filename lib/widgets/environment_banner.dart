@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config/app_config.dart';
@@ -25,7 +26,7 @@ class EnvironmentBanner extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.science_outlined, size: 14, color: Colors.white),
+              const FaIcon(FontAwesomeIcons.flask, size: 14, color: Colors.white),
               const SizedBox(width: 6),
               Text(
                 '${config.name.toUpperCase()} · data dummy',

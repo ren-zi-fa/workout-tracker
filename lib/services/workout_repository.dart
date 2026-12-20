@@ -5,6 +5,7 @@ import '../data/database_seeder.dart';
 import '../data/exercise_library.dart';
 import '../models/activity_log.dart';
 import '../models/exercise.dart';
+import '../models/today_summary.dart';
 import '../models/workout.dart';
 import '../utils/formatters.dart';
 import 'notification_service.dart';
@@ -32,7 +33,10 @@ class WorkoutRepository extends ChangeNotifier {
   int get storageUsageBytes => storage.dataSizeBytes;
 
   List<Exercise> get customExercises => List.unmodifiable(_customExercises);
-  List<Exercise> get allExercises => [...ExerciseLibrary.predefined, ..._customExercises];
+  List<Exercise> get allExercises => [
+    ...ExerciseLibrary.predefined,
+    ..._customExercises,
+  ];
   List<Workout> get workouts => List.unmodifiable(_workouts);
   List<ActivityLog> get logs => List.unmodifiable(_logs);
 
@@ -66,10 +70,14 @@ class WorkoutRepository extends ChangeNotifier {
         storage.readJsonList(storage.exercisesKey).map(Exercise.fromJson),
       );
 
-    var workouts =
-        storage.readJsonList(storage.workoutsKey).map(Workout.fromJson).toList();
-    var logs =
-        storage.readJsonList(storage.logsKey).map(ActivityLog.fromJson).toList();
+    var workouts = storage
+        .readJsonList(storage.workoutsKey)
+        .map(Workout.fromJson)
+        .toList();
+    var logs = storage
+        .readJsonList(storage.logsKey)
+        .map(ActivityLog.fromJson)
+        .toList();
 
     if (AppConfig.instance.isProduction) {
       workouts = workouts.where((w) => !w.isDummy).toList();
@@ -136,7 +144,11 @@ class WorkoutRepository extends ChangeNotifier {
     return exercise;
   }
 
-  Future<void> updateCustomExercise(String id, {String? name, WorkoutMetric? metric}) async {
+  Future<void> updateCustomExercise(
+    String id, {
+    String? name,
+    WorkoutMetric? metric,
+  }) async {
     final index = _customExercises.indexWhere((e) => e.id == id);
     if (index == -1) return;
     final current = _customExercises[index];
@@ -278,8 +290,7 @@ class WorkoutRepository extends ChangeNotifier {
     await NotificationService.instance.cancel(_reminderId(workout.id));
   }
 
-  static int _reminderId(String workoutId) =>
-      workoutId.hashCode & 0x0FFFFFFF;
+  static int _reminderId(String workoutId) => workoutId.hashCode & 0x0FFFFFFF;
 
   // ---------------------------------------------------------------------------
   // Activity logs
@@ -293,9 +304,14 @@ class WorkoutRepository extends ChangeNotifier {
   }) async {
     final exercise = exerciseFor(workout) ?? ExerciseLibrary.predefined.first;
     final key = normalizeDay(day);
+    final target = workout.totalTarget;
+    final clampedValue = target > 0
+        ? value.clamp(0.0, target).toDouble()
+        : value.clamp(0.0, double.infinity).toDouble();
 
-    final existingIndex =
-        _logs.indexWhere((l) => l.workoutId == workout.id && _sameDay(l.date, key));
+    final existingIndex = _logs.indexWhere(
+      (l) => l.workoutId == workout.id && _sameDay(l.date, key),
+    );
 
     final entry = ActivityLog(
       id: existingIndex != -1 ? _logs[existingIndex].id : _newId('log_'),
@@ -305,7 +321,7 @@ class WorkoutRepository extends ChangeNotifier {
       metric: workout.metric,
       target: workout.target,
       sets: workout.sets,
-      value: value,
+      value: clampedValue,
       completed: completed,
       date: key,
     );
@@ -323,6 +339,33 @@ class WorkoutRepository extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Statistics
   // ---------------------------------------------------------------------------
+
+  /// Builds a summary of the workouts scheduled for [day], used by the share
+  /// feature to render a share card.
+  TodaySummary todaySummary(DateTime day) {
+    final items = <TodayWorkoutItem>[];
+    for (final w in workoutsForDay(day)) {
+      final exercise = exerciseFor(w);
+      if (exercise == null) continue;
+      final log = logFor(w.id, day);
+      final value = log?.value ?? 0;
+      items.add(
+        TodayWorkoutItem(
+          name: exercise.name,
+          asset: exercise.asset,
+          targetLabel: w.targetLabel,
+          valueLabel: w.metric.format(value),
+          completed: log?.completed ?? false,
+        ),
+      );
+    }
+    return TodaySummary(
+      date: normalizeDay(day),
+      profileName: profileName,
+      streak: currentStreak(),
+      items: items,
+    );
+  }
 
   /// Number of completed activities per day (for the contribution heatmap).
   Map<DateTime, int> heatmapData() {
@@ -396,7 +439,11 @@ class WorkoutRepository extends ChangeNotifier {
     // Only touch the body metrics when the user actually provided something,
     // so a skipped onboarding does not wipe the dummy profile in dev/staging.
     if (weight != null || height != null || waist != null) {
-      await storage.setProfileBody(weight: weight, height: height, waist: waist);
+      await storage.setProfileBody(
+        weight: weight,
+        height: height,
+        waist: waist,
+      );
     }
     await storage.markOnboardingDone();
     notifyListeners();

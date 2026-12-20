@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/exercise_library.dart';
@@ -237,7 +238,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
           if (_isEdit)
             IconButton(
               onPressed: _confirmDelete,
-              icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+              icon: const FaIcon(FontAwesomeIcons.trashCan, color: AppColors.danger),
               tooltip: 'Hapus',
             ),
         ],
@@ -252,12 +253,12 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                   ButtonSegment(
                     value: 0,
                     label: Text('Pustaka'),
-                    icon: Icon(Icons.grid_view),
+                    icon: FaIcon(FontAwesomeIcons.tableCells),
                   ),
                   ButtonSegment(
                     value: 1,
                     label: Text('Kustom'),
-                    icon: Icon(Icons.add_circle_outline),
+                    icon: FaIcon(FontAwesomeIcons.circlePlus),
                   ),
                 ],
                 selected: {_mode},
@@ -331,10 +332,10 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
             Card(
               clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: const Icon(Icons.event, color: AppColors.accent),
+                leading: const FaIcon(FontAwesomeIcons.calendarDay, color: AppColors.accent),
                 title: Text(_dateLabel),
                 trailing:
-                    const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                    const FaIcon(FontAwesomeIcons.chevronRight, color: AppColors.textMuted),
                 onTap: _pickDate,
               ),
             ),
@@ -414,17 +415,17 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
             ButtonSegment(
               value: WorkoutMetric.reps,
               label: Text('Repetisi'),
-              icon: Icon(Icons.repeat),
+              icon: FaIcon(FontAwesomeIcons.repeat),
             ),
             ButtonSegment(
               value: WorkoutMetric.seconds,
               label: Text('Waktu'),
-              icon: Icon(Icons.timer_outlined),
+              icon: FaIcon(FontAwesomeIcons.stopwatch),
             ),
             ButtonSegment(
               value: WorkoutMetric.kilometers,
               label: Text('Jarak'),
-              icon: Icon(Icons.route_outlined),
+              icon: FaIcon(FontAwesomeIcons.road),
             ),
           ],
           selected: {_customMetric},

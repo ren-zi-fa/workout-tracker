@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
@@ -5,7 +6,7 @@ import '../theme/app_colors.dart';
 class StatCard extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
+  final FaIconData icon;
   final Color? color;
 
   const StatCard({
@@ -27,11 +28,12 @@ class StatCard extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: accent, size: 20),
+              child: FaIcon(icon, color: accent, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(

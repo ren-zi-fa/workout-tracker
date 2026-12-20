@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/sound_service.dart';
@@ -102,8 +103,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               color: AppColors.accent,
               borderRadius: BorderRadius.circular(28),
             ),
-            child: const Icon(
-              Icons.fitness_center,
+            child: const FaIcon(
+              FontAwesomeIcons.dumbbell,
               color: Colors.white,
               size: 48,
             ),
@@ -176,7 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             decoration: const InputDecoration(
               labelText: 'Nama',
               hintText: 'cth. Alex',
-              prefixIcon: Icon(Icons.person_outline),
+              prefixIcon: FaIcon(FontAwesomeIcons.user),
             ),
           ),
           const SizedBox(height: 16),
@@ -186,7 +187,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             decoration: const InputDecoration(
               labelText: 'Berat Badan',
               suffixText: 'kg',
-              prefixIcon: Icon(Icons.monitor_weight_outlined),
+              prefixIcon: FaIcon(FontAwesomeIcons.weightScale),
             ),
           ),
           const SizedBox(height: 16),
@@ -196,7 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             decoration: const InputDecoration(
               labelText: 'Tinggi Badan',
               suffixText: 'cm',
-              prefixIcon: Icon(Icons.height),
+              prefixIcon: FaIcon(FontAwesomeIcons.rulerVertical),
             ),
           ),
           const SizedBox(height: 16),
@@ -206,7 +207,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             decoration: const InputDecoration(
               labelText: 'Lingkar Pinggang',
               suffixText: 'cm',
-              prefixIcon: Icon(Icons.straighten),
+              prefixIcon: FaIcon(FontAwesomeIcons.ruler),
             ),
           ),
           const SizedBox(height: 32),

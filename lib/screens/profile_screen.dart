@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/background_music_service.dart';
@@ -58,7 +59,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               IconButton(
                 onPressed: () => _editName(context, repo),
-                icon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+                icon: const FaIcon(FontAwesomeIcons.penToSquare, color: AppColors.blue),
                 tooltip: 'Ubah nama',
               ),
             ],
@@ -78,22 +79,26 @@ class ProfileScreen extends StatelessWidget {
                 StatCard(
                   label: 'Latihan tercatat',
                   value: '${repo.loggedCount}',
-                  icon: Icons.fitness_center,
+                  icon: FontAwesomeIcons.dumbbell,
+                  color: AppColors.blue,
                 ),
                 StatCard(
                   label: 'Selesai',
                   value: '${repo.completedCount}',
-                  icon: Icons.check_circle_outline,
+                  icon: FontAwesomeIcons.circleCheck,
+                  color: AppColors.green,
                 ),
                 StatCard(
                   label: 'Streak hari',
                   value: '${repo.currentStreak()} hari',
-                  icon: Icons.local_fire_department,
+                  icon: FontAwesomeIcons.fire,
+                  color: AppColors.orange,
                 ),
                 StatCard(
                   label: 'Total jarak',
                   value: '${repo.totalDistanceKm} km',
-                  icon: Icons.route_outlined,
+                  icon: FontAwesomeIcons.road,
+                  color: AppColors.purple,
                 ),
               ];
               return Wrap(
@@ -115,7 +120,7 @@ class ProfileScreen extends StatelessWidget {
             title: 'Tubuh',
             trailing: IconButton(
               onPressed: () => _editBody(context, repo),
-              icon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+              icon: const FaIcon(FontAwesomeIcons.penToSquare, color: AppColors.purple),
               tooltip: 'Ubah ukuran tubuh',
             ),
           ),
@@ -167,9 +172,13 @@ class ProfileScreen extends StatelessWidget {
                         SwitchListTile(
                           value: service.enabled,
                           onChanged: (value) => service.setEnabled(value),
-                          secondary: Icon(
-                            service.enabled ? Icons.music_note : Icons.music_off,
-                            color: AppColors.textSecondary,
+                          secondary: FaIcon(
+                            service.enabled
+                                ? FontAwesomeIcons.music
+                                : FontAwesomeIcons.volumeXmark,
+                            color: service.enabled
+                                ? AppColors.purple
+                                : AppColors.textMuted,
                           ),
                           title: const Text('Musik latar'),
                           subtitle: const Text(
@@ -178,7 +187,8 @@ class ProfileScreen extends StatelessWidget {
                           activeTrackColor: AppColors.accent,
                         ),
                         _VolumeSlider(
-                          icon: Icons.music_note,
+                          icon: FontAwesomeIcons.music,
+                          color: AppColors.purple,
                           value: service.volume,
                           enabled: service.enabled,
                           onChanged: service.setVolume,
@@ -197,9 +207,13 @@ class ProfileScreen extends StatelessWidget {
                         SwitchListTile(
                           value: service.enabled,
                           onChanged: (value) => service.setEnabled(value),
-                          secondary: Icon(
-                            service.enabled ? Icons.volume_up : Icons.volume_off,
-                            color: AppColors.textSecondary,
+                          secondary: FaIcon(
+                            service.enabled
+                                ? FontAwesomeIcons.volumeHigh
+                                : FontAwesomeIcons.volumeXmark,
+                            color: service.enabled
+                                ? AppColors.teal
+                                : AppColors.textMuted,
                           ),
                           title: const Text('Efek suara'),
                           subtitle: const Text(
@@ -208,7 +222,8 @@ class ProfileScreen extends StatelessWidget {
                           activeTrackColor: AppColors.accent,
                         ),
                         _VolumeSlider(
-                          icon: Icons.volume_up,
+                          icon: FontAwesomeIcons.volumeHigh,
+                          color: AppColors.teal,
                           value: service.volume,
                           enabled: service.enabled,
                           onChanged: service.setVolume,
@@ -256,7 +271,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: () => _confirmReset(context, repo),
-            icon: const Icon(Icons.restart_alt, color: AppColors.danger),
+            icon: const FaIcon(FontAwesomeIcons.rotate, color: AppColors.danger),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.danger,
               side: const BorderSide(color: AppColors.danger),
@@ -448,13 +463,15 @@ class ProfileScreen extends StatelessWidget {
 
 /// A labelled volume slider used for the background music and sound effects.
 class _VolumeSlider extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
+  final Color color;
   final double value;
   final bool enabled;
   final ValueChanged<double> onChanged;
 
   const _VolumeSlider({
     required this.icon,
+    required this.color,
     required this.value,
     required this.enabled,
     required this.onChanged,
@@ -466,7 +483,11 @@ class _VolumeSlider extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.textMuted),
+          FaIcon(
+            icon,
+            size: 18,
+            color: enabled ? color : AppColors.textMuted,
+          ),
           Expanded(
             child: Slider(
               value: value,

@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'config/app_config.dart';
@@ -77,7 +78,7 @@ class _HomeShellState extends State<HomeShell> {
           ? FloatingActionButton(
               onPressed: _openAdd,
               tooltip: 'Tambah latihan',
-              child: const Icon(Icons.add),
+              child: const FaIcon(FontAwesomeIcons.plus),
             )
           : null,
       bottomNavigationBar: NavigationBar(
@@ -88,18 +89,18 @@ class _HomeShellState extends State<HomeShell> {
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            icon: FaIcon(FontAwesomeIcons.house),
+            selectedIcon: FaIcon(FontAwesomeIcons.solidHouse),
             label: 'Beranda',
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
+            icon: FaIcon(FontAwesomeIcons.calendar),
+            selectedIcon: FaIcon(FontAwesomeIcons.solidCalendar),
             label: 'Jadwal',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: FaIcon(FontAwesomeIcons.user),
+            selectedIcon: FaIcon(FontAwesomeIcons.solidUser),
             label: 'Profil',
           ),
         ],

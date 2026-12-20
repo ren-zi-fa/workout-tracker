@@ -69,81 +69,100 @@ class ContributionHeatmap extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Aktivitas',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '$totalInRange latihan',
-                  style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _WeekdayLabels(topOffset: _labelHeight + 4),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: columns * _stride,
-                          height: _labelHeight,
-                          child: Stack(
-                            children: [
-                              for (final (c, label) in monthLabels)
-                                Positioned(
-                                  left: c * _stride,
-                                  top: 0,
-                                  child: Text(
-                                    label,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: AppColors.textMuted,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: columns * _stride,
-                          height: 7 * _stride,
-                          child: Stack(
-                            children: [
-                              for (var c = 0; c < columns; c++)
-                                for (var r = 0; r < 7; r++)
-                                  _buildCell(context, grid[c][r], c, r),
-                            ],
-                          ),
-                        ),
-                      ],
+      clipBehavior: Clip.antiAlias,
+      // The activity card keeps the neutral border while the rest of the
+      // cards use the green card outline from the app theme.
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Ink(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.surface, AppColors.greenSoft],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Aktivitas',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.greenDeep,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const _Legend(),
-          ],
+                  const Spacer(),
+                  Text(
+                    '$totalInRange latihan',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.greenDeep,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _WeekdayLabels(topOffset: _labelHeight + 4),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: columns * _stride,
+                            height: _labelHeight,
+                            child: Stack(
+                              children: [
+                                for (final (c, label) in monthLabels)
+                                  Positioned(
+                                    left: c * _stride,
+                                    top: 0,
+                                    child: Text(
+                                      label,
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: AppColors.textMuted,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            width: columns * _stride,
+                            height: 7 * _stride,
+                            child: Stack(
+                              children: [
+                                for (var c = 0; c < columns; c++)
+                                  for (var r = 0; r < 7; r++)
+                                    _buildCell(context, grid[c][r], c, r),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const _Legend(),
+            ],
+          ),
         ),
       ),
     );
@@ -187,9 +206,7 @@ class ContributionHeatmap extends StatelessWidget {
   }
 
   void _showDaySummary(BuildContext context, DateTime day, int count) {
-    final label = count == 0
-        ? 'Tidak ada aktivitas'
-        : '$count latihan selesai';
+    final label = count == 0 ? 'Tidak ada aktivitas' : '$count latihan selesai';
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -215,16 +232,15 @@ class ContributionHeatmap extends StatelessWidget {
               Text(
                 formatDayFull(day),
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 label,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -241,10 +257,8 @@ class _WeekdayLabels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: AppColors.textMuted,
-          fontWeight: FontWeight.w600,
-        );
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w600);
     const labels = {1: 'Sen', 3: 'Rab', 5: 'Jum'};
     return SizedBox(
       width: 26,
@@ -269,9 +283,8 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: AppColors.textMuted,
-        );
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: AppColors.textMuted);
     return Row(
       children: [
         Text('Kurang', style: style),
