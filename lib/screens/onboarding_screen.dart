@@ -124,17 +124,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: const FaIcon(
-              FontAwesomeIcons.dumbbell,
-              color: Colors.white,
-              size: 48,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: Image.asset(
+              'assets/images/icon/Logo-App.webp',
+              width: 120,
+              height: 120,
+              fit: BoxFit.cover,
             ),
           ),
           const SizedBox(height: 32),
