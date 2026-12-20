@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.3.0] - 2026-12-20
+
+### Features
+
+- replace onboarding dumbbell icon with Saitama logo
 ## [2.2.0] - 2026-12-20
 
 ### Features
