@@ -15,6 +15,7 @@ class WorkoutCard extends StatelessWidget {
   final ActivityLog? log;
   final VoidCallback onTap;
   final VoidCallback onComplete;
+  final VoidCallback onEdit;
 
   const WorkoutCard({
     super.key,
@@ -23,6 +24,7 @@ class WorkoutCard extends StatelessWidget {
     required this.log,
     required this.onTap,
     required this.onComplete,
+    required this.onEdit,
   });
 
   @override
@@ -135,6 +137,11 @@ class WorkoutCard extends StatelessWidget {
                                 ),
                           ),
                           const Spacer(),
+                          _RoundAction(
+                            icon: Icons.edit_outlined,
+                            onTap: onEdit,
+                          ),
+                          const SizedBox(width: 8),
                           _RoundAction(
                             icon: Icons.check,
                             onTap: (completed || progress < 1.0)

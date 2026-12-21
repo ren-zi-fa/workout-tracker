@@ -14,6 +14,7 @@ import '../widgets/day_chip.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/workout_list_item.dart';
+import 'add_workout_screen.dart';
 import 'workout_detail_screen.dart';
 
 class ScheduleScreen extends StatefulWidget {
@@ -122,6 +123,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           log: repo.logFor(w.id, _selected),
                           onTap: () => _openDetail(context, w),
                           onComplete: () => _complete(context, w),
+                          onEdit: () => _openEdit(context, w),
                           onDelete: () => _delete(context, w),
                           onConfirmDelete: () => _confirmDelete(context, w),
                         ),
@@ -172,5 +174,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         builder: (_) => WorkoutDetailScreen(workout: w, day: _selected),
       ),
     );
+  }
+
+  void _openEdit(BuildContext context, Workout w) {
+    SoundService.instance.tap();
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => AddWorkoutScreen(workout: w)));
   }
 }

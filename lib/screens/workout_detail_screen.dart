@@ -9,6 +9,7 @@ import '../widgets/app_notification.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/exercise_illustration.dart';
 import '../widgets/progress_bar.dart';
+import 'add_workout_screen.dart';
 
 part 'workout_detail_widgets.dart';
 
@@ -88,9 +89,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   /// (sets for reps exercises, otherwise the raw metric value).
   double _fromStored(double stored) {
     if (_tracksSets) {
-      final done = _workout.target > 0
-          ? (stored / _workout.target).round()
-          : 0;
+      final done = _workout.target > 0 ? (stored / _workout.target).round() : 0;
       final max = _workout.totalSets;
       final clamped = done < 0 ? 0 : (done > max ? max : done);
       return clamped.toDouble();
@@ -172,6 +171,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     }
   }
 
+  Future<void> _openEdit() async {
+    SoundService.instance.tap();
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => AddWorkoutScreen(workout: _workout)),
+    );
+    // The workout was edited or deleted, so this screen's cached copy is
+    // stale; return to the list that reflects the repository state.
+    if (changed == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pct = (_progress * 100).round();
@@ -182,6 +193,16 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
           _exercise.name,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
+        actions: [
+          IconButton(
+            onPressed: _openEdit,
+            icon: const FaIcon(
+              FontAwesomeIcons.penToSquare,
+              color: AppColors.greenDeep,
+            ),
+            tooltip: 'Ubah latihan',
+          ),
+        ],
       ),
       body: Container(
         decoration: const BoxDecoration(

@@ -18,6 +18,7 @@ class WorkoutListItem extends StatelessWidget {
   final ActivityLog? log;
   final VoidCallback onTap;
   final VoidCallback onComplete;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
   final Future<bool> Function() onConfirmDelete;
 
@@ -28,6 +29,7 @@ class WorkoutListItem extends StatelessWidget {
     required this.log,
     required this.onTap,
     required this.onComplete,
+    required this.onEdit,
     required this.onDelete,
     required this.onConfirmDelete,
   });
@@ -60,6 +62,7 @@ class WorkoutListItem extends StatelessWidget {
             log: log,
             onTap: onTap,
             onComplete: onComplete,
+            onEdit: onEdit,
           ),
           ReminderButton(
             workout: workout,
