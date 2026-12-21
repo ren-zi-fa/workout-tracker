@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.4.0] - 2026-12-21
+
+### Features
+
+- first-time feature tour, per-set tracking & default SFX off
 ## [2.3.0] - 2026-12-20
 
 ### Features
