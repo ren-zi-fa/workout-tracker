@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.5.0] - 2026-12-21
+
+### Features
+
+- enable editing workouts from cards and detail screen
 ## [2.4.0] - 2026-12-21
 
 ### Features
