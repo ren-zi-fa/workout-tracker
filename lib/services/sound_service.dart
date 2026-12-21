@@ -25,7 +25,7 @@ class SoundService extends ChangeNotifier {
   AudioPool? _delete;
   AudioPool? _schedule;
 
-  bool _enabled = true;
+  bool _enabled = false;
   bool _initialized = false;
   double _volume = 1.0;
 

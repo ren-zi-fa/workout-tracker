@@ -2,6 +2,10 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'config/app_config.dart';
+import 'feature_tour/feature_tour_controller.dart';
+import 'feature_tour/feature_tour_keys.dart';
+import 'feature_tour/feature_tour_showcase.dart';
+import 'feature_tour/feature_tour_steps.dart';
 import 'screens/add_workout_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -64,6 +68,8 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  late final FeatureTourController _featureTour;
+
   static const List<Widget> _screens = [
     HomeScreen(),
     ScheduleScreen(),
@@ -71,14 +77,46 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _featureTour = FeatureTourController(
+      steps: FeatureTourSteps.all,
+      onSwitchTab: _switchTab,
+      onFinished: _finishTour,
+    );
+    _featureTour.register();
+    if (!AppScope.read(context).featureTourDone) {
+      _featureTour.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _featureTour.unregister();
+    super.dispose();
+  }
+
+  void _switchTab(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+  }
+
+  Future<void> _finishTour() async {
+    await AppScope.read(context).markFeatureTourDone();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
       floatingActionButton: (_index == 0 || _index == 1)
-          ? FloatingActionButton(
-              onPressed: _openAdd,
-              tooltip: 'Tambah latihan',
-              child: const FaIcon(FontAwesomeIcons.plus),
+          ? showcaseTarget(
+              FeatureTourKeys.homeFab,
+              FloatingActionButton(
+                onPressed: _openAdd,
+                tooltip: 'Tambah latihan',
+                child: const FaIcon(FontAwesomeIcons.plus),
+              ),
             )
           : null,
       bottomNavigationBar: NavigationBar(

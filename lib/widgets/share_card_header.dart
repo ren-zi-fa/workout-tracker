@@ -104,12 +104,12 @@ class _Hero extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 11),
+        const SizedBox(height: 8),
         const Text(
           'Latihan Hari Ini',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 33,
+            fontSize: 30,
             fontWeight: FontWeight.w900,
             height: 1.06,
             letterSpacing: -0.7,
@@ -122,7 +122,7 @@ class _Hero extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
           '${weekdayName(summary.date)}, ${formatDayFull(summary.date)}',
           style: TextStyle(

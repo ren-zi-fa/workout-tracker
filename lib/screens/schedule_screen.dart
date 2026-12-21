@@ -1,6 +1,8 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../feature_tour/feature_tour_keys.dart';
+import '../feature_tour/feature_tour_showcase.dart';
 import '../models/workout.dart';
 import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
@@ -56,26 +58,29 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            height: 74,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              scrollDirection: Axis.horizontal,
-              itemCount: 7,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final day = weekDays[i];
-                return DayChip(
-                  day: day,
-                  selected: sameDay(day, _selected),
-                  isToday: sameDay(day, today),
-                  count: repo.workoutsForDay(day).length,
-                  onTap: () {
-                    SoundService.instance.schedule();
-                    setState(() => _selected = day);
-                  },
-                );
-              },
+          showcaseTarget(
+            FeatureTourKeys.scheduleDayStrip,
+            SizedBox(
+              height: 74,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                scrollDirection: Axis.horizontal,
+                itemCount: 7,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, i) {
+                  final day = weekDays[i];
+                  return DayChip(
+                    day: day,
+                    selected: sameDay(day, _selected),
+                    isToday: sameDay(day, today),
+                    count: repo.workoutsForDay(day).length,
+                    onTap: () {
+                      SoundService.instance.schedule();
+                      setState(() => _selected = day);
+                    },
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -157,7 +162,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   void _complete(BuildContext context, Workout w) {
     final repo = AppScope.of(context);
     SoundService.instance.select();
-    repo.recordLog(w, _selected, w.target, completed: true);
+    repo.recordLog(w, _selected, w.totalTarget, completed: true);
   }
 
   void _openDetail(BuildContext context, Workout w) {

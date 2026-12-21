@@ -9,7 +9,7 @@ class TodayWorkoutItem {
   /// Human-readable target, e.g. "3 × 10 rep", "90 dtk".
   final String targetLabel;
 
-  /// Human-readable completed value, e.g. "30 rep", "1 mnt 30 dtk".
+  /// Human-readable completed value, e.g. "2/3 set", "1 mnt 30 dtk".
   final String valueLabel;
 
   final bool completed;

@@ -29,7 +29,7 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(16),
@@ -41,12 +41,12 @@ class _StatTile extends StatelessWidget {
               value,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 21,
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
                 height: 1.1,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text(
               label,
               style: TextStyle(
@@ -75,8 +75,9 @@ class _DetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rows = _chunk(visibleItems, 2);
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
@@ -155,16 +156,23 @@ class _DetailCard extends StatelessWidget {
               ),
             )
           else ...[
-            for (final item in visibleItems) ...[
-              _WorkoutRow(item: item),
-              if (item != visibleItems.last || hiddenCount > 0)
-                const SizedBox(height: 5),
+            for (var r = 0; r < rows.length; r++) ...[
+              Row(
+                children: [
+                  for (final item in rows[r])
+                    Expanded(child: _WorkoutTile(item: item)),
+                  if (rows[r].length == 1) const Expanded(child: SizedBox()),
+                ],
+              ),
+              if (r < rows.length - 1 || hiddenCount > 0)
+                const SizedBox(height: 6),
             ],
             if (hiddenCount > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   '+$hiddenCount lainnya',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.greenDeep,
                     fontSize: 11,
@@ -179,18 +187,31 @@ class _DetailCard extends StatelessWidget {
   }
 }
 
-class _WorkoutRow extends StatelessWidget {
+/// Splits [source] into chunks of at most [size] elements, keeping the order.
+List<List<T>> _chunk<T>(List<T> source, int size) {
+  final chunks = <List<T>>[];
+  for (var i = 0; i < source.length; i += size) {
+    chunks.add(
+      source.sublist(i, i + size > source.length ? source.length : i + size),
+    );
+  }
+  return chunks;
+}
+
+/// A compact workout tile sized for a two-column grid: a small illustration,
+/// the exercise name and its target, plus a completion marker.
+class _WorkoutTile extends StatelessWidget {
   final TodayWorkoutItem item;
 
-  const _WorkoutRow({required this.item});
+  const _WorkoutTile({required this.item});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
         color: item.completed ? AppColors.greenSoft : AppColors.background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: item.completed ? AppColors.greenLight : AppColors.border,
         ),
@@ -198,8 +219,8 @@ class _WorkoutRow extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: 22,
+            height: 22,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -207,14 +228,15 @@ class _WorkoutRow extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [AppColors.greenSoft, AppColors.greenMist],
               ),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(7),
               border: Border.all(color: AppColors.greenLight),
             ),
-            child: ExerciseIllustration(asset: item.asset, size: 26),
+            child: ExerciseIllustration(asset: item.asset, size: 15),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 5),
           Expanded(
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -223,42 +245,31 @@ class _WorkoutRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 13,
+                    fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
-                  '${item.valueLabel} · target ${item.targetLabel}',
+                  item.targetLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 11,
+                    fontSize: 8,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          Container(
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: item.completed
-                  ? AppColors.green.withValues(alpha: 0.16)
-                  : AppColors.surfaceAlt,
-            ),
-            child: FaIcon(
-              item.completed
-                  ? FontAwesomeIcons.solidCircleCheck
-                  : FontAwesomeIcons.circle,
-              size: item.completed ? 14 : 12,
-              color: item.completed ? AppColors.greenDeep : AppColors.textMuted,
-            ),
+          const SizedBox(width: 3),
+          FaIcon(
+            item.completed
+                ? FontAwesomeIcons.solidCircleCheck
+                : FontAwesomeIcons.circle,
+            size: 11,
+            color: item.completed ? AppColors.greenDeep : AppColors.textMuted,
           ),
         ],
       ),

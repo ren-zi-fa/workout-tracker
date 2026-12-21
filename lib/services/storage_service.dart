@@ -14,6 +14,7 @@ class StorageService {
   static const _exercisesKey = 'reptrack.exercises.v1';
   static const _logsKey = 'reptrack.logs.v1';
   static const _onboardingKey = 'reptrack.onboarding.done.v1';
+  static const _featureTourKey = 'reptrack.feature_tour.done.v1';
   static const _dummySeededKey = 'reptrack.dummy.seeded.v1';
   static const _nameKey = 'reptrack.profile.name.v1';
   static const _weightKey = 'reptrack.profile.weight.v1';
@@ -79,6 +80,13 @@ class StorageService {
 
   Future<void> markOnboardingDone() => setBool(_onboardingKey, true);
 
+  /// Whether the first-time interactive feature tour has been finished or
+  /// skipped. Kept separate from [onboardingDone] so the coach-mark tour can be
+  /// toggled independently from the profile-collection onboarding.
+  bool get featureTourDone => getBool(_featureTourKey);
+
+  Future<void> markFeatureTourDone() => setBool(_featureTourKey, true);
+
   bool get dummySeeded => getBool(_dummySeededKey);
 
   Future<void> markDummySeeded() => setBool(_dummySeededKey, true);
@@ -125,8 +133,9 @@ class StorageService {
 
   Future<void> setMusicEnabled(bool value) => setBool(_musicKey, value);
 
-  /// Whether the UI sound effects are enabled. Defaults to on.
-  bool get soundEffectsEnabled => getBool(_soundKey, true);
+  /// Whether the UI sound effects are enabled. Defaults to off on first
+  /// launch so only the background music plays out of the box.
+  bool get soundEffectsEnabled => getBool(_soundKey, false);
 
   Future<void> setSoundEffectsEnabled(bool value) => setBool(_soundKey, value);
 

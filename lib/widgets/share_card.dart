@@ -27,13 +27,14 @@ class WorkoutShareCard extends StatelessWidget {
   static const double _width = 360;
   static const double _height = 640;
 
-  /// Maximum number of individual workout rows rendered on the card; any
-  /// remainder is collapsed into a "+N lainnya" line.
-  static const int _maxRows = 4;
+  /// Maximum number of individual workout tiles rendered on the card; any
+  /// remainder is collapsed into a "+N lainnya" line. Tiles are laid out in a
+  /// two-column grid so many more workouts fit without overflowing the card.
+  static const int _maxItems = 10;
 
   @override
   Widget build(BuildContext context) {
-    final visibleItems = summary.items.take(_maxRows).toList();
+    final visibleItems = summary.items.take(_maxItems).toList();
     final hiddenCount = summary.items.length - visibleItems.length;
 
     return RepaintBoundary(
@@ -93,11 +94,11 @@ class WorkoutShareCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Header(date: summary.date),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   _Hero(summary: summary),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _Stats(summary: summary),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Expanded(
                     child: _DetailCard(
                       summary: summary,
@@ -105,7 +106,7 @@ class WorkoutShareCard extends StatelessWidget {
                       hiddenCount: hiddenCount,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   _Footer(profileName: summary.profileName),
                 ],
               ),

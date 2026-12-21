@@ -46,6 +46,29 @@ class Workout {
       ? sets! * target
       : target;
 
+  /// Whether progress is tracked per set (reps exercises) rather than by
+  /// individual reps/seconds/km.
+  bool get tracksSets => metric == WorkoutMetric.reps;
+
+  /// Total number of sets for reps exercises (always at least 1).
+  int get totalSets {
+    if (metric != WorkoutMetric.reps) return 1;
+    final s = sets ?? 1;
+    return s < 1 ? 1 : s;
+  }
+
+  /// Number of sets completed, derived from a stored reps value.
+  int setsDone(double value) {
+    if (!tracksSets || target <= 0) return value.round();
+    final done = (value / target).round();
+    final max = totalSets;
+    return done < 0 ? 0 : (done > max ? max : done);
+  }
+
+  /// Human-readable completion, e.g. "2/3 set" for reps, "90 dtk" otherwise.
+  String doneLabel(double value) =>
+      tracksSets ? '${setsDone(value)}/$totalSets set' : metric.format(value);
+
   /// A neutral placeholder exercise used only when the referenced exercise is
   /// somehow missing, so tracking and logging never misattribute the workout.
   Exercise get fallbackExercise => Exercise(

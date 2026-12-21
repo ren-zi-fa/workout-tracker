@@ -2,6 +2,8 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../feature_tour/feature_tour_keys.dart';
+import '../feature_tour/feature_tour_showcase.dart';
 import '../services/workout_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
@@ -39,7 +41,10 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 24),
           const SectionHeader(title: 'Statistik Anda'),
           const SizedBox(height: 12),
-          ProfileStatGrid(repo: repo),
+          showcaseTarget(
+            FeatureTourKeys.profileStats,
+            ProfileStatGrid(repo: repo),
+          ),
           const SizedBox(height: 24),
           SectionHeader(
             title: 'Tubuh',
@@ -88,7 +93,10 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 24),
           const SectionHeader(title: 'Musik & Suara'),
           const SizedBox(height: 12),
-          const AudioSettingsCard(),
+          showcaseTarget(
+            FeatureTourKeys.profileAudio,
+            const AudioSettingsCard(),
+          ),
           const SizedBox(height: 24),
           const SectionHeader(
             title: 'Perangkat',
@@ -111,37 +119,42 @@ class ProfileScreen extends StatelessWidget {
             subtitle: 'Simpan atau pulihkan data Anda',
           ),
           const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(
-                    Icons.save_alt,
-                    color: AppColors.textSecondary,
+          showcaseTarget(
+            FeatureTourKeys.profileBackup,
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.save_alt,
+                      color: AppColors.textSecondary,
+                    ),
+                    title: const Text('Backup data'),
+                    subtitle: const Text(
+                      'Simpan semua data ke file terkompresi',
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.textMuted,
+                    ),
+                    onTap: () => backupData(context),
                   ),
-                  title: const Text('Backup data'),
-                  subtitle: const Text('Simpan semua data ke file terkompresi'),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textMuted,
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.restore,
+                      color: AppColors.textSecondary,
+                    ),
+                    title: const Text('Import data'),
+                    subtitle: const Text('Pulihkan data dari file cadangan'),
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                      color: AppColors.textMuted,
+                    ),
+                    onTap: () => importData(context, repo),
                   ),
-                  onTap: () => backupData(context),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(
-                    Icons.restore,
-                    color: AppColors.textSecondary,
-                  ),
-                  title: const Text('Import data'),
-                  subtitle: const Text('Pulihkan data dari file cadangan'),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    color: AppColors.textMuted,
-                  ),
-                  onTap: () => importData(context, repo),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 24),

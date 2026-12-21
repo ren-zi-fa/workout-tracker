@@ -28,10 +28,10 @@ class WorkoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = log?.value ?? 0.0;
-    // Persentase dihitung terhadap target repetisi, bukan total seluruh set.
-    final progress = workout.target <= 0
+    // Persentase dihitung terhadap total seluruh set (set × rep per set).
+    final progress = workout.totalTarget <= 0
         ? 0.0
-        : (value / workout.target).clamp(0.0, 1.0).toDouble();
+        : (value / workout.totalTarget).clamp(0.0, 1.0).toDouble();
     final completed = log?.completed ?? false;
     final pct = (progress * 100).round();
 
@@ -107,7 +107,7 @@ class WorkoutCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Selesai: ${workout.metric.format(value)}',
+                        'Selesai: ${workout.doneLabel(value)}',
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: AppColors.textSecondary),
                       ),
