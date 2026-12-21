@@ -37,7 +37,8 @@ class AudioSettingsCard extends StatelessWidget {
                     subtitle: const Text(
                       'Putar musik otomatis saat aplikasi dibuka',
                     ),
-                    activeTrackColor: AppColors.primary,
+                    activeThumbColor: AppColors.purple,
+                    activeTrackColor: AppColors.purple.withValues(alpha: 0.4),
                   ),
                   VolumeSlider(
                     icon: FontAwesomeIcons.music,
@@ -72,7 +73,8 @@ class AudioSettingsCard extends StatelessWidget {
                     subtitle: const Text(
                       'Bunyi saat mengetuk tombol dan aksi lainnya',
                     ),
-                    activeTrackColor: AppColors.primary,
+                    activeThumbColor: AppColors.teal,
+                    activeTrackColor: AppColors.teal.withValues(alpha: 0.4),
                   ),
                   VolumeSlider(
                     icon: FontAwesomeIcons.volumeHigh,

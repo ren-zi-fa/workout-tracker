@@ -32,7 +32,7 @@ class WorkoutStatistics {
           name: exercise.name,
           asset: exercise.asset,
           targetLabel: w.targetLabel,
-          valueLabel: w.metric.format(value),
+          valueLabel: w.doneLabel(value),
           completed: log?.completed ?? false,
         ),
       );

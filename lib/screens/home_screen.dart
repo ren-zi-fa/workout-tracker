@@ -1,6 +1,8 @@
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../feature_tour/feature_tour_keys.dart';
+import '../feature_tour/feature_tour_showcase.dart';
 import '../models/workout.dart';
 import '../services/sound_service.dart';
 import '../theme/app_colors.dart';
@@ -41,19 +43,22 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 24),
           ContributionHeatmap(activityByDay: repo.heatmapData()),
           const SizedBox(height: 24),
-          SectionHeader(
-            title: 'Latihan Hari Ini',
-            subtitle: '${todaysWorkouts.length} terjadwal',
-            trailing: todaysWorkouts.isEmpty
-                ? null
-                : IconButton(
-                    onPressed: () => _openShare(context, today),
-                    icon: const FaIcon(
-                      FontAwesomeIcons.shareNodes,
-                      color: AppColors.greenDeep,
+          showcaseTarget(
+            FeatureTourKeys.homeSection,
+            SectionHeader(
+              title: 'Latihan Hari Ini',
+              subtitle: '${todaysWorkouts.length} terjadwal',
+              trailing: todaysWorkouts.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () => _openShare(context, today),
+                      icon: const FaIcon(
+                        FontAwesomeIcons.shareNodes,
+                        color: AppColors.greenDeep,
+                      ),
+                      tooltip: 'Bagikan',
                     ),
-                    tooltip: 'Bagikan',
-                  ),
+            ),
           ),
           const SizedBox(height: 12),
           if (todaysWorkouts.isEmpty)
@@ -96,7 +101,7 @@ class HomeScreen extends StatelessWidget {
     final repo = AppScope.of(context);
     final exercise = repo.exerciseFor(w);
     SoundService.instance.select();
-    repo.recordLog(w, day, w.target, completed: true);
+    repo.recordLog(w, day, w.totalTarget, completed: true);
     AppNotification.show(
       context,
       '${exercise?.name ?? "Latihan"} selesai',

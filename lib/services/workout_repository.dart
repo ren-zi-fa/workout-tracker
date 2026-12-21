@@ -25,6 +25,7 @@ class WorkoutRepository extends ChangeNotifier {
 
   String get profileName => storage.profileName ?? 'Alex';
   bool get onboardingDone => storage.onboardingDone;
+  bool get featureTourDone => storage.featureTourDone;
 
   double? get profileWeight => storage.profileWeight;
   double? get profileHeight => storage.profileHeight;
@@ -434,6 +435,13 @@ class WorkoutRepository extends ChangeNotifier {
       );
     }
     await storage.markOnboardingDone();
+    notifyListeners();
+  }
+
+  /// Flags the first-time interactive feature tour as completed/skipped so it
+  /// is not shown again on subsequent launches.
+  Future<void> markFeatureTourDone() async {
+    await storage.markFeatureTourDone();
     notifyListeners();
   }
 

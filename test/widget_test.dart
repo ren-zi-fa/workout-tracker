@@ -15,6 +15,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final repository = WorkoutRepository();
     await repository.load();
+    // Isolate this test from the interactive feature tour.
+    await repository.markFeatureTourDone();
 
     await tester.pumpWidget(MyWorkoutApp(repository: repository));
     await tester.pumpAndSettle();
@@ -34,6 +36,8 @@ void main() {
     final repository = WorkoutRepository();
     await repository.load();
     await repository.completeOnboarding(name: 'Alex');
+    // Isolate this test from the interactive feature tour.
+    await repository.markFeatureTourDone();
 
     await tester.pumpWidget(MyWorkoutApp(repository: repository));
     await tester.pumpAndSettle();
@@ -43,6 +47,65 @@ void main() {
     expect(find.text('Beranda'), findsWidgets);
     expect(find.text('Jadwal'), findsWidgets);
     expect(find.text('Profil'), findsWidgets);
+  });
+
+  testWidgets('Feature tour shows on first launch and can be skipped', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+    await repository.completeOnboarding(name: 'Alex');
+
+    await tester.pumpWidget(MyWorkoutApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    // The first coach mark is shown.
+    expect(find.text('Latihan Baru'), findsOneWidget);
+
+    await tester.tap(find.text('Lewati'));
+    await tester.pumpAndSettle();
+
+    // The tour is dismissed and its completion is persisted.
+    expect(find.text('Latihan Baru'), findsNothing);
+    expect(repository.featureTourDone, isTrue);
+  });
+
+  testWidgets('Feature tour does not show for returning users', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+    await repository.completeOnboarding(name: 'Alex');
+    await repository.markFeatureTourDone();
+
+    await tester.pumpWidget(MyWorkoutApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Latihan Baru'), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Feature tour can be completed to the end', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+    await repository.completeOnboarding(name: 'Alex');
+
+    await tester.pumpWidget(MyWorkoutApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    // Advance through every step, then finish on the last one.
+    for (var i = 0; i < 5; i++) {
+      expect(find.text('Lanjut'), findsOneWidget);
+      await tester.tap(find.text('Lanjut'));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Selesai'), findsOneWidget);
+    await tester.tap(find.text('Selesai'));
+    await tester.pumpAndSettle();
+
+    expect(repository.featureTourDone, isTrue);
   });
 
   testWidgets('Development seeds dummy data', (_) async {

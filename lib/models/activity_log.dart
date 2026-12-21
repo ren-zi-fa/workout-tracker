@@ -46,9 +46,16 @@ class ActivityLog {
     this.isDummy = false,
   });
 
-  /// Progress as a 0..1 fraction.
+  /// The total target amount (sets × reps per set for reps exercises).
+  double get totalTarget =>
+      metric == WorkoutMetric.reps && sets != null && sets! > 1
+      ? sets! * target
+      : target;
+
+  /// Progress as a 0..1 fraction, measured against the total target so each
+  /// completed set contributes an equal share of the overall progress.
   double get progress =>
-      target <= 0 ? 0 : (value / target).clamp(0.0, 1.0).toDouble();
+      totalTarget <= 0 ? 0 : (value / totalTarget).clamp(0.0, 1.0).toDouble();
 
   Map<String, dynamic> toJson() => {
     'id': id,

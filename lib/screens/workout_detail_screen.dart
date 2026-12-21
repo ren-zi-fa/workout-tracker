@@ -42,7 +42,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final repo = AppScope.read(context);
     _exercise = repo.exerciseFor(_workout) ?? _workout.fallbackExercise;
     final log = repo.logFor(_workout.id, widget.day);
-    _value = (log?.value ?? 0).clamp(0.0, _maxValue).toDouble();
+    _value = _fromStored(log?.value ?? 0);
     _completed = log?.completed ?? false;
     _controller = TextEditingController(
       text: _workout.metric.formatValue(_value),
@@ -64,19 +64,52 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     if (next != null) _exercise = next;
   }
 
-  /// The maximum value the user can log: the workout's total target.
+  /// Whether this workout is tracked per set (reps exercises).
+  bool get _tracksSets => _workout.tracksSets;
+
+  /// The value saved to the log: sets × reps per set for reps exercises,
+  /// otherwise the raw metric value (seconds / km).
+  double get _storedValue => _tracksSets ? _value * _workout.target : _value;
+
+  /// The increment/decrement applied by the +/- buttons.
+  double get _step => _tracksSets ? 1 : _workout.metric.step;
+
+  /// The unit label shown under the counter ("set", "dtk", or "km").
+  String get _unitLabel => _tracksSets ? 'set' : _workout.metric.unitLabel;
+
+  /// The maximum display value the user can log.
   double get _maxValue {
-    final target = _workout.totalTarget;
+    if (_tracksSets) return _workout.totalSets.toDouble();
+    final target = _workout.target;
     return target > 0 ? target : double.infinity;
   }
 
-  // Persentase dihitung terhadap target repetisi, bukan total seluruh set.
-  double get _progress => _workout.target <= 0
-      ? 0.0
-      : (_value / _workout.target).clamp(0.0, 1.0).toDouble();
+  /// Converts a stored value (reps / seconds / km) into the display value
+  /// (sets for reps exercises, otherwise the raw metric value).
+  double _fromStored(double stored) {
+    if (_tracksSets) {
+      final done = _workout.target > 0
+          ? (stored / _workout.target).round()
+          : 0;
+      final max = _workout.totalSets;
+      final clamped = done < 0 ? 0 : (done > max ? max : done);
+      return clamped.toDouble();
+    }
+    final max = _workout.target;
+    return (max > 0 ? stored.clamp(0.0, max) : stored).toDouble();
+  }
 
-  /// Target dianggap tercapai (100%) saat nilai >= target repetisi.
-  bool get _targetReached => _workout.target > 0 && _value >= _workout.target;
+  // Persentase dihitung terhadap total seluruh set (set × rep per set).
+  double get _progress {
+    final total = _workout.totalTarget;
+    return total <= 0 ? 0.0 : (_storedValue / total).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Target dianggap tercapai (100%) saat seluruh set selesai.
+  bool get _targetReached {
+    final total = _workout.totalTarget;
+    return total > 0 && _storedValue >= total;
+  }
 
   void _adjust(double delta) {
     SoundService.instance.tap();
@@ -88,7 +121,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
 
   void _onTyped(String text) {
     final parsed = double.tryParse(text.trim().replaceAll(',', '.'));
-    final next = (parsed ?? 0).clamp(0.0, _maxValue).toDouble();
+    var next = (parsed ?? 0).clamp(0.0, _maxValue).toDouble();
+    if (_tracksSets) next = next.roundToDouble();
     setState(() {
       _value = next;
     });
@@ -114,7 +148,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     } else {
       SoundService.instance.tap();
     }
-    final valueToSave = _value.clamp(0.0, _maxValue).toDouble();
+    final valueToSave = _storedValue;
     await repo.recordLog(
       _workout,
       widget.day,
@@ -141,7 +175,6 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final pct = (_progress * 100).round();
-    final metric = _workout.metric;
 
     return Scaffold(
       appBar: AppBar(
@@ -176,7 +209,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                 children: [
                   _StepButton(
                     icon: FontAwesomeIcons.minus,
-                    onTap: () => _adjust(-metric.step),
+                    onTap: () => _adjust(-_step),
                   ),
                   const SizedBox(width: 16),
                   SizedBox(
@@ -184,9 +217,11 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                     child: TextField(
                       controller: _controller,
                       textAlign: TextAlign.center,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      keyboardType: _tracksSets
+                          ? TextInputType.number
+                          : const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             fontWeight: FontWeight.w800,
@@ -220,7 +255,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                   const SizedBox(width: 16),
                   _StepButton(
                     icon: FontAwesomeIcons.plus,
-                    onTap: _targetReached ? null : () => _adjust(metric.step),
+                    onTap: _targetReached ? null : () => _adjust(_step),
                     primary: true,
                   ),
                 ],
@@ -228,7 +263,7 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
               const SizedBox(height: 10),
               Center(
                 child: Text(
-                  metric.unitLabel,
+                  _unitLabel,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: AppColors.greenDeep,
                     fontWeight: FontWeight.w600,
