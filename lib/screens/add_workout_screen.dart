@@ -12,7 +12,9 @@ import '../widgets/app_notification.dart';
 import '../widgets/app_scope.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/custom_exercise_form.dart';
+import '../widgets/exercise_illustration.dart';
 import '../widgets/exercise_library_picker.dart';
+import '../widgets/section_header.dart';
 import '../widgets/workout_mode_selector.dart';
 import '../widgets/workout_schedule_form.dart';
 
@@ -196,7 +198,9 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     }
 
     if (!mounted) return;
-    Navigator.of(context).pop();
+    // `true` tells the caller (e.g. the detail screen) that this workout
+    // changed and its cached copy is now stale.
+    Navigator.of(context).pop(_isEdit);
     SoundService.instance.select();
     AppNotification.show(
       context,
@@ -223,7 +227,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     // scheduled workouts.
     await repo.deleteWorkout(workout.id);
     if (!mounted) return;
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   }
 
   void _toast(String message) {
@@ -266,10 +270,12 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
             ],
 
             if (_mode == 0)
-              ExerciseLibraryPicker(
-                selectedExerciseId: _selectedExerciseId,
-                onSelect: _onSelectExercise,
-              )
+              _isEdit
+                  ? _ExerciseSummary(exercise: _selectedExercise)
+                  : ExerciseLibraryPicker(
+                      selectedExerciseId: _selectedExerciseId,
+                      onSelect: _onSelectExercise,
+                    )
             else
               CustomExerciseForm(
                 nameController: _nameController,
@@ -291,6 +297,51 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Read-only exercise row shown when editing: the exercise of an existing
+/// workout can't be swapped, only its target, sets and date.
+class _ExerciseSummary extends StatelessWidget {
+  final Exercise exercise;
+
+  const _ExerciseSummary({required this.exercise});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(
+          title: 'Latihan',
+          subtitle: 'Latihan yang diubah tidak dapat diganti',
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              ExerciseIllustration(asset: exercise.asset, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  exercise.name,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

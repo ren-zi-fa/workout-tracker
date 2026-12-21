@@ -87,6 +87,7 @@ class HomeScreen extends StatelessWidget {
                   log: repo.logFor(w.id, today),
                   onTap: () => _openDetail(context, w, today),
                   onComplete: () => _complete(context, w, today),
+                  onEdit: () => _openEdit(context, w),
                   onDelete: () => _delete(context, w),
                   onConfirmDelete: () => _confirmDelete(context, w),
                 ),
@@ -147,6 +148,12 @@ class HomeScreen extends StatelessWidget {
     SoundService.instance.tap();
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const AddWorkoutScreen()));
+  }
+
+  void _openEdit(BuildContext context, Workout w) {
+    SoundService.instance.tap();
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => AddWorkoutScreen(workout: w)));
   }
 
   void _openShare(BuildContext context, DateTime day) {

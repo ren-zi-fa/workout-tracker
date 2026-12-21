@@ -21,17 +21,19 @@ class WorkoutSubmitButton extends StatelessWidget {
         FilledButton(
           onPressed: onSave,
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           ),
           child: Text(isEdit ? 'Simpan perubahan' : 'Tambah latihan'),
         ),
-        const SizedBox(height: 12),
-        Text(
-          'Tips: Anda dapat mengubah atau menghapus latihan ini nanti dari kartunya.',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: AppColors.textMuted),
-        ),
+        if (!isEdit) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Tips: Anda dapat mengubah atau menghapus latihan ini nanti dari kartunya.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.textMuted),
+          ),
+        ],
       ],
     );
   }

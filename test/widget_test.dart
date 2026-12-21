@@ -1,14 +1,25 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:personal_workout_tracker/app.dart';
 import 'package:personal_workout_tracker/config/app_config.dart';
+import 'package:personal_workout_tracker/data/exercise_library.dart';
 import 'package:personal_workout_tracker/services/workout_repository.dart';
+import 'package:personal_workout_tracker/utils/formatters.dart';
+
+/// No-op notification platform so reminder sync during repository updates
+/// does not hit the unregistered native plugin in widget tests.
+class _FakeNotificationsPlatform extends FlutterLocalNotificationsPlatform {
+  @override
+  Future<void> cancel({required int id}) async {}
+}
 
 void main() {
   setUp(() {
     AppConfig.overrideForTesting(AppEnvironment.development);
+    FlutterLocalNotificationsPlatform.instance = _FakeNotificationsPlatform();
   });
 
   testWidgets('Onboarding shows on first launch and completes', (tester) async {
@@ -118,6 +129,49 @@ void main() {
     expect(repository.workouts.every((w) => w.isDummy), isTrue);
     expect(repository.logs, isNotEmpty);
     expect(repository.logs.every((l) => l.isDummy), isTrue);
+  });
+
+  testWidgets('Editing a workout from its card opens edit mode and saves', (
+    tester,
+  ) async {
+    AppConfig.overrideForTesting(AppEnvironment.production);
+    SharedPreferences.setMockInitialValues({});
+    final repository = WorkoutRepository();
+    await repository.load();
+    await repository.completeOnboarding(name: 'Alex');
+    await repository.markFeatureTourDone();
+
+    final exercise = ExerciseLibrary.predefined.first;
+    await repository.addWorkout(
+      exerciseId: exercise.id,
+      metric: exercise.metric,
+      target: exercise.defaultTarget,
+      sets: exercise.defaultSets,
+      date: normalizeDay(DateTime.now()),
+    );
+
+    await tester.pumpWidget(MyWorkoutApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    // Open edit mode from the pencil action on the workout card.
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah latihan'), findsOneWidget);
+    expect(find.text('Simpan perubahan'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Repetisi'), '12');
+    final saveButton = find.text('Simpan perubahan');
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah latihan'), findsNothing);
+    expect(repository.workouts.single.target, 12);
+
+    // Let the success banner's auto-dismiss timer finish.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Production starts without dummy data', (_) async {
