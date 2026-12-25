@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.6.0] - 2026-12-25
+
+### Features
+
+- split library into bodyweight and gym categories with raster icons
 ## [2.5.0] - 2026-12-21
 
 ### Features
