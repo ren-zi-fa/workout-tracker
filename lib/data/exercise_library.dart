@@ -4,7 +4,8 @@ import '../models/exercise.dart';
 class ExerciseLibrary {
   ExerciseLibrary._();
 
-  static const List<Exercise> predefined = [
+  /// Body-weight / cardio exercises (no equipment), shown under "Body Weight".
+  static const List<Exercise> bodyweight = [
     Exercise(
       id: 'push_up',
       name: 'Push Up',
@@ -82,7 +83,6 @@ class ExerciseLibrary {
       asset: 'lunges',
       hasMovement: true,
     ),
-
     Exercise(
       id: 'deadhang',
       name: 'Dead Hang',
@@ -111,6 +111,160 @@ class ExerciseLibrary {
     ),
   ];
 
-  static Exercise byId(String id) =>
-      predefined.firstWhere((e) => e.id == id, orElse: () => predefined.first);
+  /// Weight-training exercises (Saitama sprite icons), shown under "Gym".
+  ///
+  /// Each `asset` references a raster `.png` icon (with a matching `_2.png`
+  /// pose for the movement animation) instead of the vector `.svg` used by the
+  /// body-weight exercises.
+  static const List<Exercise> gym = [
+    Exercise(
+      id: 'lateral_raise',
+      name: 'Lateral Raise',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'lateral_raise.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'shoulder_press',
+      name: 'Shoulder Press',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 10,
+      defaultSets: 3,
+      asset: 'shoulder_press.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'lat_pulldown',
+      name: 'Lat Pulldown',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 10,
+      defaultSets: 3,
+      asset: 'lat_pulldown.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'bicep_curl',
+      name: 'Bicep Curl',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'bicep_curl.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'overhead_press',
+      name: 'Overhead Press',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 8,
+      defaultSets: 3,
+      asset: 'overhead_press.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'bent_over_row',
+      name: 'Bent Over Row',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 10,
+      defaultSets: 3,
+      asset: 'bent_over_row.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'deadlift',
+      name: 'Deadlift',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 6,
+      defaultSets: 3,
+      asset: 'deadlift.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'barbell_squat',
+      name: 'Barbell Squat',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 8,
+      defaultSets: 3,
+      asset: 'barbell_squat.png',
+      hasMovement: true,
+    ),
+    Exercise(
+      id: 'single_arm_dumbbell_row',
+      name: 'Single Arm Dumbbell Row',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'single_arm_dumbbell_row.png',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'bent_over_dumbbell_row',
+      name: 'Bent Over Dumbbell Row',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'bent_over_dumbbell_row.png',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'seated_cable_row',
+      name: 'Seated Cable Row',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'seated_cable_row.png',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'seated_dumbbell_shoulder_press',
+      name: 'Seated Dumbbell Shoulder Press',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'seated_dumbbell_shoulder_press.png',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'dumbbell_lateral_raise',
+      name: 'Dumbbell Lateral Raise',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'dumbbell_lateral_raise.png',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'bent_over_dumbbell_reverse_fly',
+      name: 'Bent Over Dumbbell Reverse Fly',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'bent_over_dumbbell_reverse_fly.png',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'dumbbell_front_raise',
+      name: 'Dumbbell Front Raise',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 12,
+      defaultSets: 3,
+      asset: 'dumbbell_front_raise.png',
+      hasMovement: false,
+    ),
+  ];
+
+  /// Every predefined exercise (body-weight + gym), used for lookups and the
+  /// combined library.
+  static List<Exercise> get predefined => [...bodyweight, ...gym];
+
+  /// Whether [id] belongs to the gym (weight-training) category.
+  static bool isGym(String id) => gym.any((e) => e.id == id);
+
+  static Exercise byId(String id) {
+    for (final e in predefined) {
+      if (e.id == id) return e;
+    }
+    return bodyweight.first;
+  }
 }

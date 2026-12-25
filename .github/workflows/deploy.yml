@@ -5,7 +5,9 @@ on:
   # could skip the `release-tag` build when a tag points to a docs/changelog
   # only commit. Tags must always trigger the release build.
   push:
-    branches: [main]
+    # `**beta**` matches any branch whose name contains "beta" (e.g.
+    # v2.6.0-beta) and feeds the `beta` pre-release job below.
+    branches: [main, '**beta**']
     tags: ['v*']
   pull_request:
     branches: [main]
@@ -14,8 +16,10 @@ on:
       - '*.md'
   workflow_dispatch:
 
+# Least-privilege default: read-only for all jobs. Only the release jobs that
+# create tags and publish releases opt into `contents: write` below.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -31,15 +35,19 @@ jobs:
           channel: stable
           flutter-version: 3.50.3
           cache: true
+          # `:hash:` is the pubspec.lock hash, so the SDK + pub caches are
+          # invalidated whenever dependencies change.
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-:hash:"
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-pub
 
       - name: Run tests
-        run: flutter test
+        run: flutter test --no-pub
 
   # Self-contained release: tag, build, and publish all happen in this one job
   # (and one run), so it never relies on a tag push re-triggering another
@@ -48,6 +56,14 @@ jobs:
     name: Tag, build & publish release
     runs-on: ubuntu-latest
     needs: test
+    # Serialize releases for the same branch so two concurrent `main` pushes
+    # can't compute the same version and race on tag creation. Never cancel the
+    # in-flight release: the second run queues and re-checks tags afterwards.
+    concurrency:
+      group: release-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout
@@ -106,6 +122,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Setup Flutter
         if: steps.compute.outputs.has_changes == 'true'
@@ -114,6 +131,8 @@ jobs:
           channel: stable
           flutter-version: 3.50.3
           cache: true
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-:hash:"
 
       - name: Install dependencies
         if: steps.compute.outputs.has_changes == 'true'
@@ -124,7 +143,16 @@ jobs:
       # --obfuscate + --split-debug-info strip and minify the Dart symbols.
       - name: Build release APKs (split per ABI, minimal size)
         if: steps.compute.outputs.has_changes == 'true'
-        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=production
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=production --no-pub
+
+      # Keep the obfuscation symbols so crash stack traces can be de-obfuscated.
+      - name: Upload debug symbols
+        if: steps.compute.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-v${{ steps.compute.outputs.version }}
+          path: build/symbols
+          if-no-files-found: warn
 
       - name: Publish release with APKs
         if: steps.compute.outputs.has_changes == 'true'
@@ -141,7 +169,14 @@ jobs:
     name: Build & publish tagged release
     runs-on: ubuntu-latest
     needs: test
-    if: startsWith(github.ref, 'refs/tags/')
+    # Tags are immutable and unique, so this mostly guards against a rare
+    # force-push of the same tag. Queues rather than cancels, like `release`.
+    concurrency:
+      group: release-tag-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, 'beta')
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -153,6 +188,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -160,12 +196,21 @@ jobs:
           channel: stable
           flutter-version: 3.50.3
           cache: true
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-:hash:"
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build release APKs (split per ABI, minimal size)
-        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=production
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=production --no-pub
+
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-${{ github.ref_name }}
+          path: build/symbols
+          if-no-files-found: warn
 
       - name: Extract changelog for this tag
         run: |
@@ -178,4 +223,111 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           body_path: release_notes.md
+          files: build/app/outputs/flutter-apk/app-*-release.apk
+
+  # Builds APKs and publishes a GitHub pre-release for beta branches. A branch
+  # whose name contains "beta" (e.g. v2.6.0-beta) gets a unique, immutable tag
+  # `v<version>-beta.<n>`: `<version>` is parsed from the branch name and `<n>`
+  # is the next sequence number for that version (1, 2, 3, ...). The tag is
+  # created and pushed here in the same job (and run) as the build, so it never
+  # relies on a tag push re-triggering another workflow (which GitHub's
+  # GITHUB_TOKEN intentionally prevents).
+  beta:
+    name: Build & publish beta pre-release
+    runs-on: ubuntu-latest
+    needs: test
+    # Serialize beta builds per branch so the sequence number computation and
+    # tag creation never race. Queues rather than cancels.
+    concurrency:
+      group: beta-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') && contains(github.ref_name, 'beta')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --tags --force
+
+      # Parse the semver from the branch name (v2.6.0-beta -> 2.6.0) and the
+      # next beta sequence number from existing `v<version>-beta.*` tags.
+      - name: Compute beta version & tag
+        id: compute
+        run: |
+          VERSION="$(echo "${GITHUB_REF_NAME}" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+          if [ -z "$VERSION" ]; then
+            # Fall back to the version declared in pubspec.yaml.
+            VERSION="$(grep -m1 '^version:' pubspec.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+          fi
+
+          NEXT="$(git tag -l "v${VERSION}-beta.*" | sed -E 's/.*-beta\.([0-9]+)$/\1/' | sort -n | tail -n 1)"
+          if [ -z "$NEXT" ]; then
+            NEXT=1
+          else
+            NEXT=$(( NEXT + 1 ))
+          fi
+
+          TAG="v${VERSION}-beta.${NEXT}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          if git rev-parse "${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists, skipping."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push beta tag
+        if: steps.compute.outputs.exists == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.compute.outputs.tag }}" -m "Beta ${{ steps.compute.outputs.tag }}"
+          git push origin "${{ steps.compute.outputs.tag }}"
+
+      - name: Setup Java 17
+        if: steps.compute.outputs.exists == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Flutter
+        if: steps.compute.outputs.exists == 'false'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+          cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:"
+          pub-cache-key: "flutter-pub-:os:-:channel:-:version:-:arch:-:hash:"
+
+      - name: Install dependencies
+        if: steps.compute.outputs.exists == 'false'
+        run: flutter pub get
+
+      - name: Build release APKs (split per ABI, minimal size)
+        if: steps.compute.outputs.exists == 'false'
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=production --no-pub
+
+      - name: Upload debug symbols
+        if: steps.compute.outputs.exists == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-${{ steps.compute.outputs.tag }}
+          path: build/symbols
+          if-no-files-found: warn
+
+      - name: Publish beta pre-release with APKs
+        if: steps.compute.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.compute.outputs.tag }}
+          name: ${{ steps.compute.outputs.tag }}
+          prerelease: true
           files: build/app/outputs/flutter-apk/app-*-release.apk

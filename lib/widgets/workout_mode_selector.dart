@@ -18,11 +18,16 @@ class WorkoutModeSelector extends StatelessWidget {
       segments: const [
         ButtonSegment(
           value: 0,
-          label: Text('Pustaka'),
-          icon: FaIcon(FontAwesomeIcons.tableCells),
+          label: Text('Body Weight'),
+          icon: FaIcon(FontAwesomeIcons.person),
         ),
         ButtonSegment(
           value: 1,
+          label: Text('Gym'),
+          icon: FaIcon(FontAwesomeIcons.dumbbell),
+        ),
+        ButtonSegment(
+          value: 2,
           label: Text('Kustom'),
           icon: FaIcon(FontAwesomeIcons.circlePlus),
         ),
