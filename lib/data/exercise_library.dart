@@ -254,12 +254,53 @@ class ExerciseLibrary {
     ),
   ];
 
-  /// Every predefined exercise (body-weight + gym), used for lookups and the
-  /// combined library.
-  static List<Exercise> get predefined => [...bodyweight, ...gym];
+  /// Recovery / self-care activities shown under "Recovery".
+  static const List<Exercise> recovery = [
+    Exercise(
+      id: 'whey_protein',
+      name: 'Minum Whey Protein',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 1,
+      defaultSets: 1,
+      asset: 'whey_protein',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'sleep',
+      name: 'Tidur',
+      metric: WorkoutMetric.seconds,
+      defaultTarget: 28800,
+      asset: 'sleep',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'meal_reminder',
+      name: 'Pengingat Makan',
+      metric: WorkoutMetric.reps,
+      defaultTarget: 3,
+      defaultSets: 1,
+      asset: 'meal_reminder',
+      hasMovement: false,
+    ),
+    Exercise(
+      id: 'stretching',
+      name: 'Stretching',
+      metric: WorkoutMetric.seconds,
+      defaultTarget: 600,
+      asset: 'stretching',
+      hasMovement: false,
+    ),
+  ];
+
+  /// Every predefined exercise (body-weight + gym + recovery), used for lookups
+  /// and the combined library.
+  static List<Exercise> get predefined => [...bodyweight, ...gym, ...recovery];
 
   /// Whether [id] belongs to the gym (weight-training) category.
   static bool isGym(String id) => gym.any((e) => e.id == id);
+
+  /// Whether [id] belongs to the recovery category.
+  static bool isRecovery(String id) => recovery.any((e) => e.id == id);
 
   static Exercise byId(String id) {
     for (final e in predefined) {
