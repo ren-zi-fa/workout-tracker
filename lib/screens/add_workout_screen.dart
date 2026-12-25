@@ -33,7 +33,7 @@ class AddWorkoutScreen extends StatefulWidget {
 class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
   late final bool _isEdit = widget.workout != null;
 
-  // 0 = library, 1 = custom.
+  // 0 = body-weight library, 1 = gym library, 2 = custom.
   int _mode = 0;
 
   String? _selectedExerciseId;
@@ -57,16 +57,19 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
       _setsController.text = '${workout.sets ?? 3}';
       _date = normalizeDay(workout.date);
       if (exercise != null && exercise.isCustom) {
-        _mode = 1;
+        _mode = 2;
         _nameController.text = exercise.name;
         _customMetric = workout.metric;
+      } else if (exercise != null && ExerciseLibrary.isGym(exercise.id)) {
+        _mode = 1;
+        _selectedExerciseId = exercise.id;
       } else {
         _mode = 0;
         _selectedExerciseId =
-            exercise?.id ?? ExerciseLibrary.predefined.first.id;
+            exercise?.id ?? ExerciseLibrary.bodyweight.first.id;
       }
     } else {
-      final first = ExerciseLibrary.predefined.first;
+      final first = ExerciseLibrary.bodyweight.first;
       _selectedExerciseId = first.id;
       _targetController.text = first.metric.formatValue(first.defaultTarget);
       _setsController.text = '${first.defaultSets ?? 3}';
@@ -83,14 +86,14 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
   }
 
   Exercise get _selectedExercise {
-    if (_mode == 0 && _selectedExerciseId != null) {
+    if ((_mode == 0 || _mode == 1) && _selectedExerciseId != null) {
       return ExerciseLibrary.byId(_selectedExerciseId!);
     }
-    return ExerciseLibrary.predefined.first;
+    return ExerciseLibrary.bodyweight.first;
   }
 
   WorkoutMetric get _effectiveMetric =>
-      _mode == 0 ? _selectedExercise.metric : _customMetric;
+      (_mode == 0 || _mode == 1) ? _selectedExercise.metric : _customMetric;
 
   bool get _isReps => _effectiveMetric == WorkoutMetric.reps;
 
@@ -141,7 +144,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     final sets = _isReps ? int.tryParse(_setsController.text.trim()) : null;
 
     final error = validateWorkoutForm(
-      isCustom: _mode == 1,
+      isCustom: _mode == 2,
       name: name,
       isReps: _isReps,
       target: target,
@@ -156,7 +159,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
     final workout = widget.workout;
     if (workout == null) {
       // Create.
-      if (_mode == 0) {
+      if (_mode == 0 || _mode == 1) {
         await repo.addWorkout(
           exerciseId: _selectedExerciseId!,
           metric: _selectedExercise.metric,
@@ -180,7 +183,7 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
       }
     } else {
       // Edit.
-      if (_mode == 1) {
+      if (_mode == 2) {
         await repo.updateCustomExercise(
           workout.exerciseId,
           name: name,
@@ -263,16 +266,31 @@ class _AddWorkoutScreenState extends State<AddWorkoutScreen> {
                 mode: _mode,
                 onChanged: (mode) {
                   SoundService.instance.tap();
-                  setState(() => _mode = mode);
+                  setState(() {
+                    _mode = mode;
+                    if (mode == 0 || mode == 1) {
+                      final first = mode == 0
+                          ? ExerciseLibrary.bodyweight.first
+                          : ExerciseLibrary.gym.first;
+                      _selectedExerciseId = first.id;
+                      _targetController.text = first.metric.formatValue(
+                        first.defaultTarget,
+                      );
+                      _setsController.text = '${first.defaultSets ?? 3}';
+                    }
+                  });
                 },
               ),
               const SizedBox(height: 20),
             ],
 
-            if (_mode == 0)
+            if (_mode == 0 || _mode == 1)
               _isEdit
                   ? _ExerciseSummary(exercise: _selectedExercise)
                   : ExerciseLibraryPicker(
+                      exercises: _mode == 0
+                          ? ExerciseLibrary.bodyweight
+                          : ExerciseLibrary.gym,
                       selectedExerciseId: _selectedExerciseId,
                       onSelect: _onSelectExercise,
                     )
