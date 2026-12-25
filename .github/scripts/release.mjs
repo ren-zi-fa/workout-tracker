@@ -45,7 +45,11 @@ function run(cmd) {
 }
 
 function getLastTag() {
-  return run('git describe --tags --abbrev=0 --match "v*"');
+  // Exclude pre-release tags (e.g. v2.6.0-beta.1) so they never become the
+  // baseline for the next stable release; otherwise a merged beta branch would
+  // leave no conventional commits "since" the last tag and the release would
+  // be silently skipped.
+  return run('git describe --tags --abbrev=0 --match "v*" --exclude "*-beta.*"');
 }
 
 function parseVersion(tag) {
